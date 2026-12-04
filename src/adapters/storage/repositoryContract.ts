@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createFrame, createProject, type Frame, type Project, type ProjectRepository, type StoredImage, type StoredThumb } from "@/core/model";
+import { createFrame, createProject, type Frame, type Project, type ProjectRepository, type StoredImage, type StoredRecording, type StoredThumb } from "@/core/model";
 
 // What every ProjectRepository must do, whatever it stores into. Each implementation's test
 // file calls this with a way to make a fresh, empty repository, plus its own extra tests.
@@ -305,6 +305,45 @@ export function describeRepositoryContract(name: string, setup: () => Promise<Re
         await expect(repository.importProject(again)).rejects.toThrow();
         expect((await repository.getProject(project.id))?.name).toBe("Dino walk");   // untouched
         expect(await repository.getImage(again.images[0].id)).toBeUndefined();
+      });
+    });
+
+    describe("recordings (step 33)", () => {
+      const recording = (projectId: string, name: string, createdAt: number): StoredRecording => ({ id: crypto.randomUUID(), projectId, blob: new Blob([`audio of ${name}`], { type: "audio/webm" }), name, seconds: 1.5, createdAt });
+
+      it("keeps each animation's own recordings, oldest first", async () => {
+        const other = createProject({ name: "Cat", now: 0 });
+        await repository.createProject(other);
+        await repository.addRecording(recording(project.id, "My sound 2", 20));
+        await repository.addRecording(recording(project.id, "My sound 1", 10));
+        await repository.addRecording(recording(other.id, "Meow", 5));
+        const mine = await repository.listRecordings(project.id);
+        expect(mine.map((item) => item.name)).toEqual(["My sound 1", "My sound 2"]);
+        expect(await mine[0].blob.text()).toBe("audio of My sound 1");
+        expect((await repository.listRecordings(other.id)).map((item) => item.name)).toEqual(["Meow"]);
+      });
+
+      it("won't keep a recording for an animation that doesn't exist", async () => {
+        await expect(repository.addRecording(recording("missing", "Lost", 0))).rejects.toThrow();
+        expect(await repository.listRecordings("missing")).toEqual([]);
+      });
+
+      it("go with their animation when it's deleted, and count in its size", async () => {
+        const kept = recording(project.id, "My sound 1", 0);
+        await repository.addRecording(kept);
+        expect((await repository.projectSizes())[project.id]).toBe(kept.blob.size);
+        await repository.deleteProject(project.id);
+        expect(await repository.listRecordings(project.id)).toEqual([]);
+      });
+
+      it("come back with a restored animation, and one of another animation's stops the restore", async () => {
+        const restored = createProject({ name: "Restored", now: 0 });
+        await repository.importProject({ project: restored, frames: [], images: [], thumbs: [], recordings: [recording(restored.id, "My sound 1", 0)] });
+        expect((await repository.listRecordings(restored.id)).map((item) => item.name)).toEqual(["My sound 1"]);
+
+        const stray = createProject({ name: "Stray", now: 0 });
+        await expect(repository.importProject({ project: stray, frames: [], images: [], thumbs: [], recordings: [recording(project.id, "Not mine", 0)] })).rejects.toThrow();
+        expect(await repository.getProject(stray.id)).toBeUndefined();
       });
     });
 

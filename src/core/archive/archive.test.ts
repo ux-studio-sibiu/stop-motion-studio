@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARCHIVE_LIMITS, ArchiveError, archiveManifest, imageFile, readManifest, thumbFile } from "@/core/archive";
+import { ARCHIVE_LIMITS, ArchiveError, archiveManifest, imageFile, readManifest, recordingFile, thumbFile } from "@/core/archive";
 import { addStroke, createBubble, createFrame, createOverlay, createProject, createShape, createSoundClip, withProps, type Frame } from "@/core/model";
 
 // The archive's format: what a backup says, and that reading one back trusts nothing in it.
@@ -136,5 +136,36 @@ describe("readManifest", () => {
     expect(first.elements).toHaveLength(ARCHIVE_LIMITS.objects);
     expect((first.elements[0].props.strokes as unknown[]).length).toBe(ARCHIVE_LIMITS.strokes);
     expect(restored.project.overlays).toHaveLength(ARCHIVE_LIMITS.overlays);
+  });
+});
+
+describe("recorded sounds in an archive (step 33)", () => {
+  const withVoice = () => {
+    const { project, frames, images } = animation();
+    project.sounds = [createSoundClip("mine/rec-1", 2), createSoundClip("mine/gone", 4), createSoundClip("cartoon/boing", 6)];
+    return archiveManifest(project, frames, images, [{ id: "rec-1", name: "My sound 1", seconds: 1.5, type: "audio/webm;codecs=opus" }]);
+  };
+  const files = (manifest: ReturnType<typeof withVoice>) => [...manifest.images.map((image) => image.file), recordingFile("rec-1")];
+
+  it("are listed with their file, name, length and kind of audio", () => {
+    expect(withVoice().recordings).toEqual([{ id: "rec-1", file: recordingFile("rec-1"), name: "My sound 1", seconds: 1.5, type: "audio/webm;codecs=opus" }]);
+  });
+
+  it("come back with new ids, and the sound row follows them; a clip whose recording is gone is left out", () => {
+    const restored = restore(withVoice(), files(withVoice()));
+    expect(restored.recordings).toHaveLength(1);
+    const [voice] = restored.recordings;
+    expect(voice).toMatchObject({ file: recordingFile("rec-1"), name: "My sound 1", seconds: 1.5 });
+    expect(voice.id).not.toBe("rec-1");
+    expect(restored.project.sounds!.map((clip) => clip.sound)).toEqual([`mine/${voice.id}`, "cartoon/boing"]);
+  });
+
+  it("reject the archive when a listed recording's file is missing", () => {
+    expect(() => restore(withVoice(), withVoice().images.map((image) => image.file))).toThrow(ArchiveError);
+  });
+
+  it("are none in an archive from before step 33", () => {
+    const { project, frames, images } = animation();
+    expect(restore(archiveManifest(project, frames, images)).recordings).toEqual([]);
   });
 });

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>34 The capture view · Stop-motion Studio</title>
+<link rel="stylesheet" href="steps.css">
+<link rel="icon" href="/icon.svg?v=3" type="image/svg+xml">
+</head>
+<body>
+<main class="nsc-step">
+  <p class="eyebrow"><a href="index.html">Build steps</a> · Step 34 (added) · Part 10 Kids, polish and shipping</p>
+  <h1>The capture view for phones and tablets</h1>
+  <p class="intro">On a phone or a tablet, <code>/studio</code> is a screen made for <strong>taking pictures with a finger</strong>: the camera across the whole width, a big red button, and the pictures in a strip along the bottom. Everything else is the full studio's, which a computer, or a large tablet, still gets <strong>exactly as before</strong>. Both are the same animation; a backup <strong>shared</strong> from the tablet finishes on the desktop.</p>
+
+  <h2>What was built</h2>
+  <ul>
+    <li><strong>Which screen</strong> (<code>src/capture/useViewChoice.ts</code>): touch screens (<code>pointer: coarse</code>) narrower than 1300 px get the capture view, everything else the full studio. <code>?view=capture</code> or <code>?view=studio</code> picks one by hand, and stays picked when a new animation is made. Chosen in the browser only, so neither flashes up first.</li>
+    <li><strong>The screen</strong> (<code>CaptureView.tsx</code>), on the studio's graph paper: the camera across the whole width, framed as the animation's camera is in the full studio, with see-through; the <strong>big red button</strong> over its right edge takes a picture (with a picture shown, it goes back to the camera). Top left, cut from cardboard like the desktop's buttons: a <strong>cog</strong> and <strong>Play</strong> (green, red while playing, as on the desktop).</li>
+    <li><strong>The cog's list</strong> (<code>OptionsMenu.tsx</code>): first a row of square icons (all projects, full screen where the browser can, see-through, switch camera where there are several), then <strong>Share as MP4</strong> (the desktop's Save as MP4, its green bar filling it while it's made, a cross to stop) and <strong>Share to finish on a computer (.zip)</strong>. Both go through the device's share sheet (AirDrop, Nearby Share, a chat app, email, Drive), or a download where it has none (<code>adapters/share/share.ts</code>).</li>
+    <li><strong>The strip</strong> (<code>CaptureStrip.tsx</code>): edge to edge, only its top cardboard edge showing, every picture the same size, the newest in view after each picture. It's scrolled by the page's own hand, so a sideways drag never reaches the browser's back swipe. A tap shows a picture; a <strong>long press</strong> opens its menu (a Delete icon); moving the finger on from the hold <strong>drags the picture to a new place</strong>, as on the desktop's timeline (a marker where it lands, the strip scrolling near its ends, one step).</li>
+    <li><strong>Back</strong> (<code>useSwipeBack.ts</code>): no back button; a <strong>swipe to the right</strong> across the camera slides the whole screen away with the finger, in 40 px jumps, over the projects page's graph paper, and on to the projects (let go too soon and it jumps back). All projects is in the cog's list too. <strong>Full screen</strong>: <code>useFullScreen.ts</code>.</li>
+    <li><strong>Its own styles</strong> (<code>_capture.scss</code>, root <code>.nsc-capture-view</code>). What it draws the same as the full studio (the stage, the camera's message and flash, see-through, thumbnails, an export's progress, the graph paper, the fade-in) comes from <code>studio/styles/_pieces.scss</code>, mixins both screens include under their own root.</li>
+  </ul>
+
+  <h2>Decisions</h2>
+  <ul>
+    <li><strong>A separate screen, not a responsive studio.</strong> The full studio's layout and tests stay as they were; the capture view uses the same pieces underneath (loading and saving the animation, the camera, taking a picture, see-through, playback, the commands), only placed for a finger.</li>
+    <li><strong>Own root, shared pieces.</strong> The capture view first borrowed the studio's root class and overrode its layout, so any later studio rule would have reached it. Now neither screen's rules reach the other; the shared drawing lives in one set of mixins. Compiled before and after, the studio's CSS holds the same 225 rules.</li>
+    <li><strong>Minimal on purpose:</strong> lengths, extras, drawing and sounds are edited in the full studio. The capture view plays them all.</li>
+    <li><strong>Sharing over syncing:</strong> no server; the device's own share sheet already reaches the desktop, and Open .zip project there brings the animation back, fully editable.</li>
+  </ul>
+
+  <h2>Watch out</h2>
+  <ul>
+    <li>An iPhone can't hide Safari's bars for a page (only for a video): added to the Home Screen (installed, step 32), the studio opens without them. And its own swipe from the very left edge of the screen can't be switched off by a page.</li>
+    <li>A big tablet held sideways (an iPad Pro, 1366 px) gets the full studio; <code>?view=capture</code> gives it the capture view.</li>
+    <li>The camera's zoom and framing are set in the full studio; the capture view uses them as they are.</li>
+  </ul>
+
+  <h2>Check it</h2>
+  <ul>
+    <li><code>npm run test:e2e:dev -- e2e/capture.spec.ts</code>, or on a phone: take pictures, tap one, long-press one and delete it, drag one to a new place, play, share the backup and open it on the desktop, swipe back to the projects.</li>
+  </ul>
+  <div class="note">Checked while building: lint and typecheck are clean, the production build works; 461 unit tests pass; the capture, camera, stage, export, projects, reorder and design specs pass (76) against the dev server; the studio's compiled CSS compared before and after the split (the same rules); looked at in the browser at 844 × 390 and 390 × 844.</div>
+
+  <h2>Files in this step</h2>
+  <p><code>src/capture/</code> (new: <code>useViewChoice.ts</code>, <code>CaptureView.tsx</code>, <code>CaptureStrip.tsx</code>, <code>OptionsMenu.tsx</code>, <code>useFullScreen.ts</code>, <code>useSwipeBack.ts</code>, <code>_capture.scss</code>); <code>src/studio/styles/_pieces.scss</code> (new, from <code>_stage.scss</code>, <code>timeline/_frame.scss</code>, <code>_export.scss</code>, <code>studio.scss</code> and <code>features/onion-skin/_onion-skin.scss</code>); <code>src/adapters/share/share.ts</code> (new); <code>src/features/video-export/videoRecipe.ts</code> (new, from <code>VideoExportButton.tsx</code>); <code>src/studio/useExport.ts</code> (<code>deliver</code>); <code>src/studio/useProject.ts</code> (<code>?view=</code> kept); <code>src/app/studio/page.tsx</code>; <code>e2e/capture.spec.ts</code> (new), <code>e2e/fixtures.ts</code> (<code>finger</code>, <code>longPress</code>); the docs.</p>
+  <p><strong>Tests added:</strong></p>
+  <ul>
+    <li>Unit, <code>share.test.ts</code>: the share sheet with the file, named and of its kind, where files can be shared; a download where there's none or it can't take files; nothing more when the sheet is closed, a download when sharing fails.</li>
+    <li>End-to-end, <code>capture.spec.ts</code> (Chromium, a phone held sideways, touch): it opens and takes pictures, newest at the end, still there after a reload; a tap shows a picture, a long press opens its menu and Delete takes it out, a press elsewhere closes it; a held picture dragged moves (with a mouse and a finger), held without moving it stays; Play and Pause, see-through under the cog; Share gives the backup and the video; the swipe back (a short one jumps back, a long one reaches the projects) and All projects; a finger scrolls the strip and opens nothing; <code>?view=studio</code> gives the full studio, <code>?view=capture</code> stays picked.</li>
+  </ul>
+  <p><strong>Tests changed:</strong> <code>projects.spec.ts</code>'s finger test uses the shared <code>finger</code> helper. The full studio's specs run at desktop size without touch, so they get the full studio as before.</p>
+
+  <h2>Review checklist</h2>
+  <ul class="checklist">
+    <li>a computer, and a large tablet, get the full studio unchanged</li>
+    <li>a phone or a tablet gets the capture view, sideways and upright</li>
+    <li>pictures taken there are in the full studio, in order; one dragged to a new place too</li>
+    <li>Share sends the backup and the video; the backup opens on the desktop</li>
+    <li>the swipe back slides the screen away; the browser's own back arrow never shows on the strip</li>
+    <li>full screen hides the browser's bars on Android and iPad</li>
+  </ul>
+
+  <nav class="pager">
+    <a href="33-record-sounds.html">Previous: 33 · Record sounds</a>
+    <span>Last step</span>
+  </nav>
+</main>
+</body>
+</html>

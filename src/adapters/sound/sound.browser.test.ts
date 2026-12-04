@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SHUTTER, SOUND_LIBRARY, notesLength, soundSeconds } from "@/core/sound";
+import { SHUTTER, SOUND_LIBRARY, notesLength, ownSoundId, setOwnSounds, soundSeconds } from "@/core/sound";
 import { createSoundClip } from "@/core/model";
 import { mixSounds, playNotes, scheduleNotes, soundBuffer } from "@/adapters/sound/sound";
 
@@ -56,6 +56,27 @@ describe("sounds", () => {
     expect(await soundBuffer("from/a-newer-studio")).toBeNull();
   });
 
+  // Step 33: a child's own recording, as the microphone gave it (here a WAV of a half-second tone).
+  it("an animation's own recording plays and is mixed into the video like a library sound", async () => {
+    const seconds = 0.5;
+    const tone = new OfflineAudioContext(1, Math.round(seconds * RATE), RATE);
+    const oscillator = tone.createOscillator();
+    oscillator.connect(tone.destination);
+    oscillator.start(0);
+    const blob = wav(await tone.startRendering());
+    setOwnSounds([{ id: "voice", name: "My sound 1", seconds, blob }]);
+    try {
+      const buffer = await soundBuffer(ownSoundId("voice"));
+      expect(buffer!.duration).toBeCloseTo(seconds, 1);
+      const mix = await mixSounds([createSoundClip(ownSoundId("voice"), 8)], 8, 16, RATE);   // at 1 s of 2
+      const samples = mix!.getChannelData(0);
+      expect(loudest(samples, RATE, 0, 0.98)).toBe(0);
+      expect(loudest(samples, RATE, 1, 1.4)).toBeGreaterThan(0.2);
+    } finally {
+      setOwnSounds([]);
+    }
+  });
+
   it("mixes the sound row for a video: each sound at its time, at its volume, as long as the animation", async () => {
     // 8 fps, 16 ticks = 2 s. A pop at tick 8 (1 s); a loud one at tick 12 (1.5 s); one past the end.
     const pop = createSoundClip("cartoon/pop", 8);
@@ -99,3 +120,16 @@ describe("sounds", () => {
     expect(loudest(samples, RATE, 2.05, 3)).toBe(0);                              // and not past the clip's
   });
 });
+
+// A mono buffer as a 16-bit WAV file.
+function wav(buffer: AudioBuffer): Blob {
+  const samples = buffer.getChannelData(0);
+  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const text = (at: number, value: string) => { for (let i = 0; i < value.length; i++) view.setUint8(at + i, value.charCodeAt(i)); };
+  text(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); text(8, "WAVE");
+  text(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, buffer.sampleRate, true); view.setUint32(28, buffer.sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, "data"); view.setUint32(40, samples.length * 2, true);
+  samples.forEach((sample, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 0x7fff, true));
+  return new Blob([view.buffer], { type: "audio/wav" });
+}

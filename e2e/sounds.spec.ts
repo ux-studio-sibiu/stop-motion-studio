@@ -188,3 +188,36 @@ test("a sound is made longer or shorter with Shift+arrows or by dragging its end
   await page.reload();
   await expect.poll(lasts).toBeCloseTo(own + 0.25, 2);   // kept
 });
+
+// Recording a sound (step 33), from Chromium's fake microphone (it beeps). Kept with the animation,
+// so it's on the row and under My sounds after a reload too, and it plays.
+test("Record a sound puts the microphone's sound on the row and under My sounds; it stays and plays after a reload", async ({ studio, page, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chromium has a fake microphone here.");
+  await page.getByRole("tab", { name: "Sounds" }).click();
+  const mine = page.getByRole("region", { name: "My sounds" });
+  await mine.getByRole("button", { name: "Record a sound" }).click();
+  await expect(mine.getByRole("status")).toHaveText(/^Recording… \d+ s$/);
+  await page.waitForTimeout(1500);   // a second and a half of beeping
+  const before = await started(page);
+  await mine.getByRole("button", { name: "Stop" }).click();
+
+  const row = page.getByRole("group", { name: "Sound Layer" });
+  const bar = row.getByRole("button", { name: /^My sound 1 sound, at 0/ });
+  await expect(bar).toBeVisible();   // at the playhead, the start
+  await expect(studio.soundTile("My sound 1")).toBeVisible();
+  await expect.poll(() => started(page)).toBeGreaterThan(before);   // played as it was added
+
+  await page.reload();
+  await expect(studio.pictures()).toHaveCount(4);
+  await expect(page.getByRole("group", { name: "Sound Layer" }).getByRole("button", { name: /^My sound 1 sound/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Sounds" }).click();
+  const heard = await started(page);
+  await studio.soundTile("My sound 1").click();
+  await expect.poll(() => started(page)).toBeGreaterThan(heard);   // it plays: the recording came back from storage
+
+  // A second one is My sound 2.
+  await page.getByRole("region", { name: "My sounds" }).getByRole("button", { name: "Record a sound" }).click();
+  await page.waitForTimeout(600);
+  await page.getByRole("region", { name: "My sounds" }).getByRole("button", { name: "Stop" }).click();
+  await expect(studio.soundTile("My sound 2")).toBeVisible();
+});

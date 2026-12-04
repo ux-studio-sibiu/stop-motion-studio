@@ -1,4 +1,4 @@
-import type { Frame, Project, StoredImage, StoredThumb } from "./types";
+import type { Frame, Project, StoredImage, StoredRecording, StoredThumb } from "./types";
 
 // Where projects are kept. The studio only ever talks to this interface, so the storage
 // behind it can change (IndexedDB now, a cloud backend later) without touching the editor.
@@ -23,10 +23,10 @@ export interface ProjectRepository {
   createProject(project: Project): Promise<void>;
   // Renames, speed changes, a new order. Bumps updatedAt. Returns the saved project.
   updateProject(id: string, changes: ProjectChanges): Promise<Project>;
-  // The project with all its frames, pictures and thumbnails.
+  // The project with all its frames, pictures, thumbnails and recordings.
   deleteProject(id: string): Promise<void>;
   // A whole animation at once (restoring a backup, step 27): the project, its frames, pictures and
-  // thumbnails, all saved or, if anything is wrong, none. Fails if the project exists already, or a
+  // thumbnails (and recordings), all saved or, if anything is wrong, none. Fails if the project exists already, or a
   // frame belongs to another project or shows a picture that isn't given.
   importProject(animation: ImportedProject): Promise<void>;
 
@@ -50,8 +50,13 @@ export interface ProjectRepository {
   // when no undo history can still need them (adapters/storage/projectSession.ts). Returns how many
   // pictures it removed.
   removeUnusedImages(projectId: string): Promise<number>;
-  // How many bytes each project's pictures and thumbnails take, by project id.
+  // How many bytes each project's pictures, thumbnails and recordings take, by project id.
   projectSizes(): Promise<Record<string, number>>;
+
+  // The project's own recorded sounds (step 33), oldest first; adding one fails if its project
+  // doesn't exist.
+  addRecording(recording: StoredRecording): Promise<void>;
+  listRecordings(projectId: string): Promise<StoredRecording[]>;
 
   getImage(imageId: string): Promise<Blob | undefined>;
   getThumb(imageId: string): Promise<Blob | undefined>;
@@ -60,7 +65,7 @@ export interface ProjectRepository {
 
 export type LoadedProject = { project: Project; frames: Frame[] };
 
-export type ImportedProject = { project: Project; frames: Frame[]; images: StoredImage[]; thumbs: StoredThumb[] };
+export type ImportedProject = { project: Project; frames: Frame[]; images: StoredImage[]; thumbs: StoredThumb[]; recordings?: StoredRecording[] };
 
 export type ProjectChanges = Partial<Pick<Project, "name" | "fps" | "frameIds" | "safeMargin" | "overlays" | "sounds">>;
 

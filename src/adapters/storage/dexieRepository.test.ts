@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";   // an in-memory IndexedDB for Node, installed as the global `indexedDB`
+import Dexie from "dexie";
 import { afterEach, describe, expect, it } from "vitest";
 import { createFrame, createProject } from "@/core/model";
 import { openStudioDb, type StudioDb } from "@/adapters/storage/db";
@@ -39,13 +40,30 @@ describeRepositoryContract("Dexie", async () => {
 });
 
 describe("Dexie database", () => {
-  it("has the version 1 tables and indexes", async () => {
+  it("has the version 2 tables and indexes: version 1's and the recordings (step 33)", async () => {
     const db = freshDb();
     await db.open();
-    expect(db.verno).toBe(1);
-    expect(db.tables.map((table) => table.name).sort()).toEqual(["frames", "images", "projects", "thumbs"]);
+    expect(db.verno).toBe(2);
+    expect(db.tables.map((table) => table.name).sort()).toEqual(["frames", "images", "projects", "recordings", "thumbs"]);
     expect(db.frames.schema.indexes.map((index) => index.name)).toEqual(["projectId"]);
     expect(db.thumbs.schema.primKey.name).toBe("imageId");
+    expect(db.recordings.schema.indexes.map((index) => index.name)).toEqual(["projectId"]);
+  });
+
+  it("opens a version 1 database, as browsers have it, with its animations and room for recordings", async () => {
+    const name = `v1-${crypto.randomUUID()}`;
+    const old = new Dexie(name);
+    old.version(1).stores({ projects: "id, updatedAt", frames: "id, projectId", images: "id, projectId", thumbs: "imageId, projectId" });
+    const project = createProject({ name: "Before recordings" });
+    await old.table("projects").add(project);
+    old.close();
+
+    const db = openStudioDb(name);
+    opened.push(db);
+    const repository = createDexieRepository(db);
+    expect((await repository.getProject(project.id))?.name).toBe("Before recordings");
+    await repository.addRecording({ id: "r1", projectId: project.id, blob: new Blob(["audio"]), name: "My sound 1", seconds: 1, createdAt: 0 });
+    expect(await repository.listRecordings(project.id)).toHaveLength(1);
   });
 
   it("rolls back every table when one write in a transaction fails", async () => {

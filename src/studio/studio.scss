@@ -1,4 +1,5 @@
 @use "@/styles/breakpoints" as *;
+@use "./styles/pieces";
 @use "./styles/side-panel";
 @use "./styles/fields";
 @use "./styles/stage";
@@ -25,23 +26,7 @@
   padding: var(--studio-top) var(--space-3) var(--space-3);
   overflow: hidden;
 
-  // The background texture: faint graph paper over the page colour,
-  // on a layer of its own behind everything (isolation keeps it from going behind the page).
-  position: relative;
-  isolation: isolate;
-  background-color: var(--color-studio);
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-color: var(--color-ink);   // the lines in the text colour: dark on light, light on dark
-    -webkit-mask: url("/textures/graph-paper.svg") 0 0 / 90px 90px repeat;
-    mask: url("/textures/graph-paper.svg") 0 0 / 90px 90px repeat;
-    opacity: 0.1;
-  }
+  @include pieces.graph-paper;
 
   @include respond-to("tablet") {
     grid-template-rows: auto minmax(0, 1fr) auto auto minmax(var(--timeline-height), auto);
@@ -69,31 +54,7 @@
     .nsc-side-panel { grid-row: 1 / 3; }
   }
 
-  // Hidden until it looks as it was left (useReady in Studio.tsx), then faded in.
-  opacity: 0;
-
-  &.is-ready {
-    opacity: 1;
-    transition: opacity 0.25s ease-out;
-
-    @media (prefers-reduced-motion: reduce) { transition: none; }
-  }
-
-  &.is-missing {
-    display: grid;
-    place-items: center;
-  }
-
-  .missing-message {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-3);
-    max-width: 30rem;
-    text-align: center;
-
-    h1 { margin: 0; font-size: 1.75rem; font-weight: 800; }
-    p { margin: 0; color: var(--color-muted); }
-  }
+  @include pieces.ready-and-missing;
 
   .toolbar {
     grid-area: toolbar;

@@ -2,15 +2,17 @@ import { BACKGROUND_MUSIC } from "./music";
 import { RECORDED_SOUNDS } from "./recorded";
 import { notesLength, type Note } from "./sounds";
 
-// The sounds a child can put on the timeline (step 29b), by category. Three kinds:
+// The sounds a child can put on the timeline (step 29b), by category. Four kinds:
 //   made      by the synthesiser from notes (MADE_SOUNDS, below): nothing to load
 //   recorded  a file in public/sounds/ (recorded.ts), with its length in seconds
 //   music     a longer tune, also a file (music.ts), that starts quieter (`volume`)
+//   own       the open animation's own recordings, from the microphone (step 33): `blob`, kept with
+//             the animation, "mine/<recording id>" (setOwnSounds)
 // All are read the same way (soundSeconds, and soundBuffer in the adapter). Ids are
 // "category/name" and are what a project stores, so they never change once shipped.
 
-export type SoundEntry = { id: string; name: string; category: SoundCategory; volume?: number } & ({ notes: readonly Note[] } | { file: string; seconds: number });
-export type SoundCategory = "Background" | "Cartoon" | "Whooshes" | "Bangs" | "Magic" | "Animals" | "People" | "Footsteps" | "Vehicles" | "Machines" | "Home" | "Nature" | "Water" | "Music";
+export type SoundEntry = { id: string; name: string; category: SoundCategory; volume?: number } & ({ notes: readonly Note[] } | { file: string; seconds: number } | { blob: Blob; seconds: number });
+export type SoundCategory = "Mine" | "Background" | "Cartoon" | "Whooshes" | "Bangs" | "Magic" | "Animals" | "People" | "Footsteps" | "Vehicles" | "Machines" | "Home" | "Nature" | "Water" | "Music";
 export const SOUND_CATEGORIES: readonly SoundCategory[] = ["Background", "Cartoon", "Whooshes", "Bangs", "Magic", "Animals", "People", "Footsteps", "Vehicles", "Machines", "Home", "Nature", "Water", "Music"];
 
 const note = (frequency: number, start: number, duration: number, wave: Note["wave"], volume: number, to?: number): Note => ({ frequency, start, duration, wave, volume, ...(to ? { to } : {}) });
@@ -49,7 +51,25 @@ export function startingVolume(id: string): number {
 }
 
 export function soundById(id: string): SoundEntry | undefined {
-  return SOUND_LIBRARY.find((entry) => entry.id === id);
+  return own.find((entry) => entry.id === id) ?? SOUND_LIBRARY.find((entry) => entry.id === id);
+}
+
+// The open animation's own recordings, as sounds like the library's: found by soundById (so their
+// name, length, playback and export work the same) and listed first in the Sounds tab. Set when an
+// animation opens and when a recording is added; none for another animation.
+let own: readonly SoundEntry[] = [];
+export type OwnRecording = { id: string; name: string; seconds: number; blob: Blob };
+export const ownSoundId = (recordingId: string) => `mine/${recordingId}`;
+export const isOwnSound = (id: string) => id.startsWith("mine/");
+export function setOwnSounds(recordings: readonly OwnRecording[]): void {
+  own = recordings.map(({ id, name, seconds, blob }) => ({ id: ownSoundId(id), name, category: "Mine", seconds, blob }));
+}
+export const ownSounds = (): readonly SoundEntry[] => own;
+
+// A name for the next recording: "My sound 1", "My sound 2"... after the highest one taken.
+export function nextRecordingName(names: readonly string[]): string {
+  const taken = names.map((name) => /^My sound (\d+)$/.exec(name)?.[1]).filter(Boolean).map(Number);
+  return `My sound ${Math.max(0, ...taken) + 1}`;
 }
 
 // How long a sound lasts, in seconds; a sound this version doesn't know counts as one second.

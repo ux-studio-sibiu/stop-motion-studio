@@ -2,6 +2,12 @@
 @use "@/styles/breakpoints" as *;
 @use "@/styles/cardboard" as *;
 
+// From this width on, the title and the animations side by side, the animations in a slanted column
+// going round and round; narrower (phones, tablets, a narrow window), the title on top and the
+// animations below in a grid of cards, and the page scrolls, so the two never overlap. The same width
+// as the studio's capture view for touch screens (useViewChoice: CAPTURE_BELOW).
+$two-columns: 1300px;
+
 // The full-screen backdrop behind the home page: the studio's page colour and its faint graph-paper
 // texture (studio.scss), across the whole window whatever the page's width, behind both columns.
 .nsc-home-page {
@@ -34,9 +40,10 @@
   }
 }
 
-// The projects page (home). From tablet width on, two columns filling the window: on the left,
+// The projects page (home), filling the window. From $two-columns on, two columns: on the left,
 // fixed, the title and buttons with the storage line and notes at the bottom; on the right the
-// animations, scrolling on their own. On a phone, one column and the page scrolls.
+// animations, scrolling on their own. Narrower, one column: the title and buttons, then the
+// animations in rows of cards about the same size, and the page scrolls.
 #nsc--home {
   display: grid;
   gap: var(--space-4);
@@ -45,7 +52,7 @@
   margin: 0 auto;
   padding: var(--space-4) var(--space-3);
 
-  @include respond-to("tablet") {
+  @media (min-width: $two-columns) {
     // The animations in a column against the right edge of the window, the whole height, one card
     // under another, --cards-gap from the window's edge; the left column takes the rest of the
     // width, with as much room on its left, so the title and buttons are centred as on a page with
@@ -81,7 +88,7 @@
     min-height: 1.75rem;   // room for the storage warning (when it's almost full), kept so nothing above it moves
   }
 
-  // The right column: only this scrolls (from tablet width on).
+  // The right column: only this scrolls (from $two-columns on).
   .home-projects {
     min-height: 0;
 
@@ -90,7 +97,7 @@
     // shows; it scrolls along its own slant. No scrollbar (it would slant too): the wheel anywhere on
     // the page scrolls it, and so does a finger, round and round past the last animation
     // (useEndlessScroll: the finger is followed by the page, not the browser, hence touch-action).
-    @include respond-to("tablet") {
+    @media (min-width: $two-columns) {
       --overhang: 2.5rem;
       height: calc(100dvh + 2 * var(--overhang));
       margin-block: calc(-1 * var(--overhang));
@@ -529,3 +536,4 @@
     &:focus-visible { outline: var(--line-width) solid var(--color-focus); outline-offset: 2px; }
   }
 }
+

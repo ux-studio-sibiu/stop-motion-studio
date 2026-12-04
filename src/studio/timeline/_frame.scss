@@ -1,29 +1,10 @@
 @use "@/styles/breakpoints" as *;
 @use "@/styles/checkerboard" as *;
+@use "@/studio/styles/pieces";
 
 // One picture on the timeline: its slot, thumbnail, selection, grip, length bubble and number.
 .nsc-studio {
-  // Inside any thumbnail (Thumb.tsx; also the reorder ghost): a frame-shaped view, so the photo's
-  // move and the objects line up as on the stage.
-  .thumb {
-    .view {
-      position: relative;
-      flex: none;
-      height: 100%;
-      aspect-ratio: var(--thumb-ratio, 16 / 9);
-    }
-
-    // The photo fitted inside the frame like the stage fits it (contain), then moved (transformCss).
-    .photo {
-      position: absolute;
-      inset: 0;
-      background-position: center;
-      background-repeat: no-repeat;
-      background-size: contain;
-    }
-
-    .objects { position: absolute; inset: 0; width: 100%; height: 100%; }
-  }
+  @include pieces.thumb;
 
   // The slot is exactly as wide as the picture lasts. The picture inside stops --frame-gap (10 px) early, so
   // there's a gap after every picture without pushing the next one off its time on the ruler.

@@ -20,6 +20,9 @@ export type ExportRecipe = {
   name: (project: Project) => string;                // the file's name
   saved?: (blob: Blob, name: string) => ExportNote;   // the note afterwards; "Saved <name>" by default
   failed: string;                                    // the note when it couldn't be made
+  // How the file is handed over: downloaded by default; the capture view shares it (step 34). It
+  // returns the note to show, or null for none (the share sheet closed without picking).
+  deliver?: (blob: Blob, name: string) => Promise<ExportNote | null>;
 };
 
 export function useExport() {
@@ -30,7 +33,7 @@ export function useExport() {
   useEffect(() => { if (!note) return; const timer = setTimeout(() => setNote(null), 8000); return () => clearTimeout(timer); }, [note]);
   useEffect(() => () => stopper.current?.abort(), []);
 
-  const run = async ({ make, name, saved, failed }: ExportRecipe) => {
+  const run = async ({ make, name, saved, failed, deliver }: ExportRecipe) => {
     const { project } = editorStore.getState();
     const frames = orderedFrames(editorStore.getState());
     if (!project || frames.length === 0 || stopper.current) return;
@@ -41,8 +44,11 @@ export function useExport() {
     try {
       const blob = await make({ project, frames, signal: stop.signal, onProgress: setProgress });
       const file = name(project);
-      download(blob, file);
-      setNote(saved?.(blob, file) ?? { text: `Saved ${file}`, problem: false });
+      if (deliver) setNote(await deliver(blob, file));
+      else {
+        download(blob, file);
+        setNote(saved?.(blob, file) ?? { text: `Saved ${file}`, problem: false });
+      }
     } catch (error) {
       if (!stop.signal.aborted) { console.warn("Export failed", error); setNote({ text: failed, problem: true }); }
     } finally {

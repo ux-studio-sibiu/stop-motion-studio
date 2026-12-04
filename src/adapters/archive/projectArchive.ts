@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzip, zip, type Unzipped, type UnzipFileInfo } from "fflate";
-import { ARCHIVE_LIMITS, ArchiveError, archiveManifest, imageFile, readManifest, thumbFile } from "@/core/archive";
+import { ARCHIVE_LIMITS, ArchiveError, archiveManifest, imageFile, readManifest, recordingFile, thumbFile } from "@/core/archive";
 import { exportFileName, uniqueFileNames } from "@/core/export";
-import type { Project, ProjectRepository, StoredImage, StoredThumb } from "@/core/model";
+import type { Project, ProjectRepository, StoredImage, StoredRecording, StoredThumb } from "@/core/model";
 
 // Backing up and restoring an animation as a .zip (step 27), with fflate: `project.json` (the
 // archive's format, core/archive), the photos as stored, `images/<id>.jpg`, and their thumbnails,
@@ -28,7 +28,10 @@ export async function exportArchive(repository: ProjectRepository, projectId: st
     if (thumb) files[thumbFile(id)] = [new Uint8Array(await thumb.arrayBuffer()), { level: 0 }];
     images.push({ id, width: loaded.project.width, height: loaded.project.height, thumb: Boolean(thumb) });
   }
-  const manifest = archiveManifest(loaded.project, loaded.frames.filter((frame) => files[imageFile(frame.imageId)]), images);
+  // The sounds the child recorded (step 33), as they were recorded.
+  const recordings = await repository.listRecordings(projectId);
+  for (const recording of recordings) files[recordingFile(recording.id)] = [new Uint8Array(await recording.blob.arrayBuffer()), { level: 0 }];
+  const manifest = archiveManifest(loaded.project, loaded.frames.filter((frame) => files[imageFile(frame.imageId)]), images, recordings.map(({ id, name, seconds, blob }) => ({ id, name, seconds, type: blob.type || "audio/webm" })));
   const bytes = await new Promise<Uint8Array>((resolve, reject) => zip({ ...files, [MANIFEST]: strToU8(JSON.stringify(manifest)) }, (error, data) => (error ? reject(error) : resolve(data))));
   return { blob: new Blob([bytes as BlobPart], { type: "application/zip" }), name: exportFileName(loaded.project.name, "zip") };
 }
@@ -47,9 +50,11 @@ export async function importArchive(repository: ProjectRepository, file: Blob, {
   let tooBig = false;
   // Only what an archive holds, and nothing unpacked beyond the limits (a "zip bomb" stays packed).
   const wanted = (info: UnzipFileInfo) => {
-    if (info.name !== MANIFEST && !/^(images|thumbs)\/[^/]+\.jpg$/.test(info.name)) return false;
+    const recording = /^recordings\/[^/]+$/.test(info.name);
+    if (info.name !== MANIFEST && !recording && !/^(images|thumbs)\/[^/]+\.jpg$/.test(info.name)) return false;
     total += info.originalSize;
-    if (info.originalSize > (info.name === MANIFEST ? 64 * 1024 * 1024 : ARCHIVE_LIMITS.imageBytes) || total > ARCHIVE_LIMITS.totalBytes) { tooBig = true; return false; }
+    const most = info.name === MANIFEST ? 64 * 1024 * 1024 : recording ? ARCHIVE_LIMITS.recordingBytes : ARCHIVE_LIMITS.imageBytes;
+    if (info.originalSize > most || total > ARCHIVE_LIMITS.totalBytes) { tooBig = true; return false; }
     return true;
   };
   let entries: Unzipped;
@@ -82,7 +87,10 @@ export async function importArchive(repository: ProjectRepository, file: Blob, {
     images[index] = { id: picture.id, projectId: restored.project.id, blob, width: opened.width, height: opened.height, createdAt: now };
     thumbs[index] = { imageId: picture.id, projectId: restored.project.id, blob: opened.thumb };
   });
-  await repository.importProject({ project: restored.project, frames: restored.frames, images, thumbs });
+  const recordings: StoredRecording[] = restored.recordings.map((recording, index) => ({
+    id: recording.id, projectId: restored.project.id, blob: new Blob([entries[recording.file] as BlobPart], { type: recording.type }), name: recording.name, seconds: recording.seconds, createdAt: now + index,   // in their order
+  }));
+  await repository.importProject({ project: restored.project, frames: restored.frames, images, thumbs, recordings });
   return restored.project;
 }
 

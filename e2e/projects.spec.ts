@@ -266,7 +266,7 @@ test("restoring a file that isn't a backup says so, and adds nothing", async ({ 
 });
 
 test("the mouse wheel anywhere on the page scrolls the animations' column, at once, never gliding", async ({ projects, studio, page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.setViewportSize({ width: 1400, height: 800 });   // wide enough for the two columns (projects.scss: $two-columns)
   await studio.withoutCamera();
   for (let i = 0; i < 4; i++) {   // enough cards to need scrolling (each with a picture: empty ones aren't kept)
     await studio.open();
@@ -300,7 +300,7 @@ test.describe("the column of animations goes round", () => {
   // Quickly: one animation backed up, then restored as `count` named copies from one bundle
   // (Film 1 to Film n), the first one deleted.
   async function manyAnimations(projects: Projects, studio: Studio, page: Page, count: number) {
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.setViewportSize({ width: 1400, height: 800 });   // wide enough for the two columns (projects.scss: $two-columns)
     await newAnimationWithAPicture(projects, studio, page);
     const downloading = page.waitForEvent("download");
     await projects.card("My animation").getByRole("button", { name: "Back up My animation" }).click();
@@ -396,15 +396,13 @@ test.describe("the column of animations goes round", () => {
     await manyAnimations(projects, studio, page, 8);
     await page.reload();
     await expect(page.locator(".projects.is-copy")).toHaveCount(2);   // the list is taller than the window: a copy each side
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
-      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const finger = await studio.finger();
     const column = (await page.locator(".home-projects").boundingBox())!;
     const x = column.x + column.width / 2;
     const before = (await scroll(page)).top;
-    await touch("touchStart", x, 500);
-    for (let y = 480; y >= 300; y -= 20) await touch("touchMove", x, y);
-    await touch("touchEnd", x, 300);
+    await finger.down(x, 500);
+    for (let y = 480; y >= 300; y -= 20) await finger.move(x, y);
+    await finger.up();
     const dragged = (await scroll(page)).top - before;
     expect(dragged).toBeGreaterThan(150);   // about 200: the finger's way, give or take the slant and the wrap
 
@@ -412,8 +410,8 @@ test.describe("the column of animations goes round", () => {
     await page.reload();
     await expect(projects.cards().first()).toBeInViewport();
     const cover = await projects.cards().first().getByRole("link").boundingBox();
-    await touch("touchStart", cover!.x + cover!.width / 2, cover!.y + cover!.height / 2);
-    await touch("touchEnd", cover!.x + cover!.width / 2, cover!.y + cover!.height / 2);
+    await finger.down(cover!.x + cover!.width / 2, cover!.y + cover!.height / 2);
+    await finger.up();
     await expect(page).toHaveURL(/\/studio\?project=/);
   });
 });
@@ -476,7 +474,7 @@ test("the home page appears all at once: no loading line flashing up, no cards p
 });
 
 test("at the end of the intro, after the buttons, the animations' column slides up into place in four jumps", async ({ projects, studio, page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.setViewportSize({ width: 1400, height: 800 });   // wide enough for the two columns (projects.scss: $two-columns)
   await studio.withoutCamera();
   for (let i = 0; i < 2; i++) { await studio.open(); await studio.seedPictures(1); }
   await page.emulateMedia({ reducedMotion: "no-preference" });   // the intro plays (the fixture turns it off)
@@ -561,6 +559,7 @@ test.describe("demo animations", () => {
 
     await page.getByRole("button", { name: "Delete Names" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(projects.cards()).toHaveCount(2);   // deleted before the reload, not during it
     await page.reload();
     await expect(projects.card("Arlequin")).toBeVisible();
     await expect(projects.cards()).toHaveCount(2);
@@ -595,4 +594,33 @@ test.describe("demo animations", () => {
     await expect(page).toHaveURL(/project=/);
     await expect(studio.pictures()).toHaveCount(20);
   });
+});
+
+// Narrower than the two columns (1300 px: a tablet, a phone, a narrow window): the title and
+// buttons on top, the animations under them in rows of cards about the same size, and the page
+// scrolls to the rest. Nothing goes round, and nothing covers the buttons.
+test.describe("on a narrower screen", () => {
+  for (const size of [{ width: 1280, height: 720 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
+    test(`at ${size.width} × ${size.height}, the animations are rows of cards under the title and buttons, and the page scrolls`, async ({ projects, studio, page }) => {
+      await page.setViewportSize(size);
+      await studio.withoutCamera();
+      for (let i = 0; i < 10; i++) { await studio.open(); await studio.seedPictures(1); }   // more than fit in the window
+      await projects.open();
+      await expect(projects.cards()).toHaveCount(10);
+      await expect(page.locator(".projects.is-copy")).toHaveCount(0);   // no going round
+
+      const settings = (await page.getByRole("button", { name: "Settings" }).boundingBox())!;
+      const cards = await projects.cards().evaluateAll((items) => items.map((item) => item.getBoundingClientRect()).map(({ top, width, height }) => ({ top: Math.round(top), width: Math.round(width), height: Math.round(height) })));
+      expect(cards[0].top).toBeGreaterThan(settings.y + settings.height);   // under the buttons, not over them
+      expect(new Set(cards.map((card) => card.top)).size).toBeGreaterThan(1);   // in rows, one under another
+      expect(new Set(cards.map((card) => card.width)).size).toBe(1);   // all the same size
+      expect(new Set(cards.map((card) => card.height)).size).toBe(1);
+
+      // The page itself scrolls down to the last card.
+      await page.mouse.move(size.width / 2, size.height / 2);
+      await page.mouse.wheel(0, 5000);
+      await expect.poll(() => page.evaluate(() => document.scrollingElement!.scrollTop)).toBeGreaterThan(0);
+      await expect(projects.cards().last()).toBeInViewport();
+    });
+  }
 });

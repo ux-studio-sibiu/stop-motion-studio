@@ -1,0 +1,346 @@
+@use "@/styles/cardboard" as *;
+@use "@/styles/colours" as *;
+@use "@/studio/styles/pieces";
+
+// The capture view (step 34): on the studio's own graph paper, the camera across the whole width,
+// the pictures in a strip along the bottom from edge to edge, the options' cog and Play at the top
+// left, and the big button over the stage's right edge: the same sideways and upright.
+// A screen of its own: its root isn't the full studio's (.nsc-studio), so none of the studio's rules
+// reach it, and none of these reach the studio. What both draw the same (the stage, the camera's
+// message and flash, see-through, thumbnails, an export's progress, the graph paper, the fade-in)
+// comes from studio/styles/_pieces.scss.
+.nsc-capture-view {
+  @include pieces.graph-paper;
+  @include pieces.stage;
+  @include pieces.onion-skin;
+  @include pieces.thumb;
+  @include pieces.export-menu;
+  @include pieces.ready-and-missing;
+
+  display: grid;
+  overflow: hidden;
+  --strip-height: 5.25rem;
+  // The buttons follow the screen's height: they fit a phone held sideways (about 390 px tall) and
+  // stay big on a tablet.
+  --control-size: clamp(2.5rem, 11dvh, 3.5rem);
+  --capture-size: clamp(3.75rem, 17dvh, 5rem);   // the big button
+
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--strip-height);
+  grid-template-areas: "stage" "strip";
+  gap: 0;
+  height: 100dvh;
+  padding: 0;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);   // clear of a phone's notch, sideways
+
+  // The stage: the picture full size, no paper or cardboard round it (the pieces' frame, thinned to
+  // nothing).
+  .stage {
+    --frame-border: 0px;
+    --stage-margin: 0px;
+    --stage-edge: 0px;
+    padding: 0;
+    touch-action: none;   // a finger's swipe to the right is the page's (back to the projects), not the browser's
+
+    &::before { display: none; }
+  }
+
+  .stage-frame { border: 0; }
+
+  // Top left, over the camera: the cog with the options under it, then Play.
+  .capture-top {
+    position: absolute;
+    top: max(var(--space-2), env(safe-area-inset-top));
+    left: max(var(--space-2), env(safe-area-inset-left));
+    z-index: 25;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+
+    // Cut from cardboard with paper on it, like the buttons beside the desktop's stage; Play's
+    // paper green, as the desktop's Play.
+    > .icon-button,
+    .nsc-capture-options > .icon-button {
+      @include cardboard-button(8px, $lift: false);
+      width: var(--control-size);
+      height: var(--control-size);
+      min-width: var(--control-size);
+      min-height: var(--control-size);
+      padding: 0;
+    }
+
+    > .icon-button.play-button {
+      --paint: var(--color-go);
+      color: var(--color-on-strong);
+
+      &:disabled { --paint: color-mix(in srgb, var(--color-go) 45%, var(--cardboard-paper)); }   // paler, not ready
+      &.is-primary { --paint: var(--color-accent); }   // playing: red, as the desktop's Pause
+    }
+  }
+
+  // The options' list, opening under the cog, and what Share did, said under it.
+  .nsc-capture-options {
+    position: relative;
+
+    .options {
+      position: absolute;
+      top: calc(100% + var(--space-2));
+      left: 0;
+      z-index: 30;
+      display: grid;
+      gap: var(--space-2);
+      width: max-content;
+      min-width: 15rem;
+      max-width: calc(100vw - 2 * var(--space-3));
+      padding: var(--space-2);
+      border: var(--line-width) solid var(--color-border);
+      border-radius: var(--radius);
+      background: var(--color-surface);
+      color: var(--color-ink);
+      box-shadow: var(--shadow-floating);
+
+      // First a row of square icons (all projects, full screen, see-through, switch camera).
+      .options-icons {
+        display: flex;
+        gap: var(--space-2);
+
+        // Square at the touch size (--hit): both sides set, or the buttons' own minimum height wins.
+        .icon-button { width: var(--hit); height: var(--hit); min-width: var(--hit); min-height: var(--hit); padding: 0; }
+      }
+
+      // Then the shares, one a row, as wide as the widest, icon and words from the left.
+      > .icon-button { width: 100%; justify-content: flex-start; }
+
+      // Share as MP4: the desktop's Save as MP4 (studio/styles/_export.scss: the green bar filling
+      // it while it's made), with the cross that stops it joined on.
+      .video-share {
+        display: flex;
+
+        .toggle { flex: 1; justify-content: flex-start; }
+        .toggle:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+        .more { margin-left: calc(-1 * var(--line-width)); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+      }
+
+      .menu-note {
+        margin: 0;
+        font-size: var(--text-hint);
+        font-weight: 700;
+
+        &.is-problem { color: var(--color-danger); }
+      }
+    }
+
+    .options-note {
+      position: absolute;
+      top: calc(100% + var(--space-2));
+      left: 0;
+      width: max-content;
+      max-width: 16rem;
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-small);
+      background: var(--color-surface);
+      color: var(--color-ink);
+      font-size: var(--text-hint);
+      font-weight: 700;
+
+      &.is-problem { color: var(--color-danger); }
+    }
+  }
+
+  // Over the stage's right edge, in the middle of its height: the big button. The box round it lets
+  // taps through, so it doesn't take any of the stage's.
+  .capture-controls {
+    position: absolute;
+    top: 0;
+    right: max(var(--space-3), env(safe-area-inset-right));
+    bottom: var(--strip-height);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+
+    button { pointer-events: auto; }
+  }
+
+  // The big round button that takes a picture (and, with a picture shown, goes back to the camera).
+  .capture-button {
+    display: grid;
+    place-items: center;
+    width: var(--capture-size);
+    height: var(--capture-size);
+    padding: 0;
+    border: 4px solid var(--color-on-strong);
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: var(--color-on-strong);
+    cursor: pointer;
+    touch-action: manipulation;
+
+    &:active:not(:disabled) { transform: scale(0.94); }
+    &:disabled { opacity: 0.45; cursor: default; }
+    &:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+  }
+
+  // The pictures, along the bottom on a strip of cardboard.
+  .capture-strip {
+    grid-area: strip;
+    // Bare cardboard from edge to edge, as the desktop's timeline: only its top edge shows, the
+    // other three run off the screen (both the border and the edges' picture, which has its own width).
+    @include cardboard(8px, $shadow: box);
+    @include light-colours;   // dark ink on the cardboard in both themes
+    border-width: var(--edge) 0 0;
+    border-image-width: var(--edge) 0 0;
+    position: relative;   // the long-press menu is placed from it
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2) 0;
+    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+    color: var(--cardboard-ink);
+  }
+
+  .strip {
+    display: flex;
+    flex: 1;
+    gap: var(--space-2);
+    min-width: 0;
+    height: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    touch-action: none;   // a finger scrolls it sideways, but by the page's hand (CaptureStrip), never the browser's: so never its back swipe
+
+    &::-webkit-scrollbar { display: none; }
+
+    ol { display: flex; gap: var(--space-2); height: 100%; margin: 0; padding: 0 var(--space-2); list-style: none; }
+    li { flex: none; height: 100%; }
+  }
+
+  .strip-picture {
+    position: relative;
+    -webkit-touch-callout: none;   // a long press opens the picture's menu, not the browser's
+    user-select: none;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    overflow: hidden;
+    border: 3px solid transparent;
+    border-radius: 4px;
+    background: var(--color-stage);
+    color: inherit;
+    cursor: pointer;
+
+    &.is-shown { border-color: var(--color-accent); }
+    &:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+  }
+
+  .strip-picture .thumb { position: absolute; inset: 0; display: flex; justify-content: center; }
+
+  // Reordering (a held picture dragged): the picture left behind faded, a marker where it lands,
+  // and a copy of it under the finger.
+  .strip-picture.is-lifted { opacity: 0.35; }
+
+  .drop-marker {
+    position: absolute;
+    top: var(--space-1);
+    bottom: var(--space-1);
+    z-index: 5;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--color-accent);
+    pointer-events: none;
+  }
+
+  .drag-ghost {
+    position: fixed;
+    z-index: 40;
+    height: calc(var(--strip-height) - 2 * var(--space-2));
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 3px solid var(--color-accent);
+    border-radius: 4px;
+    background: var(--color-stage);
+    box-shadow: var(--shadow-floating);
+    transform: translate(-50%, -60%) rotate(-3deg);   // lifted off the strip, a little askew
+    pointer-events: none;
+
+    .thumb { position: absolute; inset: 0; display: flex; justify-content: center; }
+  }
+
+  // A picture's menu, from a long press: above the picture, over the stage.
+  .frame-menu {
+    position: absolute;
+    bottom: calc(100% + var(--space-2));
+    z-index: 30;
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: var(--line-width) solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-floating);
+    transform: translateX(-50%);
+    white-space: nowrap;
+
+    .icon-button { justify-content: flex-start; }
+  }
+
+  .strip-picture .number {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    min-width: 1.25rem;
+    padding: 0 0.25rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.6);
+    color: var(--color-on-strong);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    line-height: 1.25rem;
+  }
+
+  // Held upright: the same, clear of the phone's notch at the top.
+  // Held upright: clear of the phone's notch at the top, and the big button in the middle just
+  // above the strip, where a thumb reaches it (the stage is short and wide there).
+  @media (orientation: portrait) {
+    padding-top: env(safe-area-inset-top);
+
+    .capture-controls {
+      top: auto;
+      right: 0;
+      bottom: calc(var(--strip-height) + var(--space-3));
+      left: 0;
+      justify-content: center;
+    }
+  }
+}
+
+// Behind the capture view, uncovered as a swipe back slides it away: the projects page's backdrop
+// (its page colour and faint graph paper, projects.scss), so the screen reads as sliding off onto
+// that page. Fixed to the window; the capture view, after it in the page, covers it otherwise.
+.nsc-capture-underlay {
+  position: fixed;
+  inset: 0;
+  background-color: var(--color-studio);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-ink);
+    -webkit-mask: url("/textures/graph-paper.svg") 0 0 / 90px 90px repeat;
+    mask: url("/textures/graph-paper.svg") 0 0 / 90px 90px repeat;
+    opacity: 0.1;
+  }
+}
+
+// While the capture view is open, a sideways drag is never the browser's own back (or forward) swipe,
+// wherever it starts (the stage and the strip already keep theirs: touch-action: none; this covers
+// the rest, the buttons at the top). The way back is the capture view's own swipe on the stage.
+html:has(.nsc-capture-view),
+html:has(.nsc-capture-view) body {
+  overscroll-behavior-x: none;
+}

@@ -25,7 +25,10 @@ export function useProject(projectId: string | null): ProjectStatus {
     creating.current = true;
     void createSavedProject().then((id) => {
       creating.current = false;
-      router.replace(`/studio?project=${id}`);   // replace, not push: Back shouldn't return to an empty URL
+      // Replace, not push: Back shouldn't return to an empty URL. A view picked by hand (?view=,
+      // the capture view's) stays picked.
+      const view = new URLSearchParams(location.search).get("view");
+      router.replace(`/studio?project=${id}${view ? `&view=${encodeURIComponent(view)}` : ""}`);
     });
   }, [projectId, router]);
 

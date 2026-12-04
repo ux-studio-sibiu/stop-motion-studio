@@ -5,7 +5,7 @@ import type { StudioDb } from "./db";
 // ProjectRepository on IndexedDB, through Dexie. `now` is injectable so tests control
 // updatedAt.
 export function createDexieRepository(db: StudioDb, now: () => number = Date.now): ProjectRepository {
-  const all = [db.projects, db.frames, db.images, db.thumbs];
+  const all = [db.projects, db.frames, db.images, db.thumbs, db.recordings];
 
   // Read the project inside the running transaction, so nobody can change it in between.
   async function requireProject(id: string): Promise<Project> {
@@ -61,18 +61,20 @@ export function createDexieRepository(db: StudioDb, now: () => number = Date.now
         db.frames.where("projectId").equals(id).delete(),
         db.images.where("projectId").equals(id).delete(),
         db.thumbs.where("projectId").equals(id).delete(),
+        db.recordings.where("projectId").equals(id).delete(),
         db.projects.delete(id),
       ]);
     }),
 
-    importProject: ({ project, frames, images, thumbs }) => db.transaction("rw", all, async () => {
+    importProject: ({ project, frames, images, thumbs, recordings = [] }) => db.transaction("rw", all, async () => {
       const pictures = new Set(images.map((image) => image.id));
       if (frames.some((frame) => frame.projectId !== project.id || !pictures.has(frame.imageId))) throw new Error("A frame belongs to another project, or its picture is missing.");
-      if ([...images, ...thumbs].some((item) => item.projectId !== project.id)) throw new Error("A picture belongs to another project.");
+      if ([...images, ...thumbs, ...recordings].some((item) => item.projectId !== project.id)) throw new Error("A picture or a recording belongs to another project.");
       await db.projects.add(project);   // fails if it exists: a restore never overwrites
       await db.images.bulkAdd(images);
       await db.thumbs.bulkAdd(thumbs);
       await db.frames.bulkAdd(frames);
+      await db.recordings.bulkAdd(recordings);
     }),
 
     insertFrames: (projectId, { frames, images = [], thumbs = [], at, after }: FrameInsert) => db.transaction("rw", all, async () => {
@@ -144,12 +146,20 @@ export function createDexieRepository(db: StudioDb, now: () => number = Date.now
       return images.length;
     }),
 
-    projectSizes: () => db.transaction("r", db.images, db.thumbs, async () => {
+    projectSizes: () => db.transaction("r", db.images, db.thumbs, db.recordings, async () => {
       const sizes: Record<string, number> = {};
       const add = (projectId: string, blob: Blob | undefined) => { sizes[projectId] = (sizes[projectId] ?? 0) + (blob?.size ?? 0); };
       await db.images.each((image) => add(image.projectId, image.blob));
       await db.thumbs.each((thumb) => add(thumb.projectId, thumb.blob));
+      await db.recordings.each((recording) => add(recording.projectId, recording.blob));
       return sizes;
     }),
+
+    addRecording: (recording) => db.transaction("rw", db.projects, db.recordings, async () => {
+      await requireProject(recording.projectId);
+      await db.recordings.add(recording);
+    }),
+
+    listRecordings: async (projectId) => (await db.recordings.where("projectId").equals(projectId).toArray()).sort((a, b) => a.createdAt - b.createdAt),
   };
 }

@@ -24,6 +24,7 @@ import { AdjustControls } from "@/features/picture/AdjustControls";
 import { PictureControls } from "@/features/picture/PictureControls";
 import { StageEditor } from "@/features/picture/StageEditor";
 import { SoundsPanel } from "@/features/sounds/SoundsPanel";
+import { useOwnSoundsOf } from "@/features/sounds/ownSounds";
 import { editorStore, useEditor } from "@/store/useEditor";
 import { CameraMessage } from "./CameraMessage";
 import { CameraView } from "./CameraView";
@@ -55,6 +56,7 @@ export function Studio() {
   useLeavingIntroSeen();   // back on the home page, no intro: it's for opening the app
   const projectId = useSearchParams().get("project");
   const status = useProject(projectId);
+  useOwnSoundsOf(projectId);   // its recorded sounds, for the sound row, playback and the video (step 33)
   const projectName = useEditor((state) => state.project?.name);
   const hasPictures = useEditor((state) => (state.project?.frameIds.length ?? 0) > 0);
   const isPlaying = useEditor((state) => state.isPlaying);

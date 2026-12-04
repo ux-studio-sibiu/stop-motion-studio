@@ -1,6 +1,6 @@
 # Stop-motion Studio: roadmap
 
-The studio is built in **33 small steps (00-32)**. Each step is one reviewable change and one commit,
+The studio is built in **35 small steps (00-34)**. Each step is one reviewable change and one commit,
 and leaves the app working. Architecture and decisions are in [PLAN.md](PLAN.md); this file is the order
 of work.
 
@@ -578,6 +578,11 @@ styles. Removing the folder and its route removes the page, and nothing else cha
     page follows the finger itself, `touch-action: none`, so Safari's momentum can't fight it; a
     flick carries on in a few shrinking jumps, 80 ms apart). The copies are clickable but hidden
     from screen readers and the keyboard; tests count only the real cards.
+    *Later:* the two columns (title and buttons left, the slanted column right) only from 1300 px
+    wide on, the capture view's width (`$two-columns` in `projects.scss`), so the column never
+    covers the title on a narrower window. Narrower, one column: the title and buttons, then the
+    animations in rows of cards about the same size (the grid from before), not going round, and
+    the page scrolls.
   - **Studio:** the back arrow, Save and Help in a column beside the stage; Play and See (each
     joined to its options arrow); the stage on cardboard with a white paper border; the side panel
     and its tabs, reaching down to the timeline; the timeline as bare cardboard from edge to edge,
@@ -808,11 +813,66 @@ inside the band.
   takes pictures and saves a GIF; online, a changed page shows at once and no notice appears; a page
   opened offline offers Update. Every other spec blocks service workers.
 
+### 33 · Record sounds *(added)*
+- **Builds:** **Record a sound** at the top of the Sounds tab, under **My sounds**: the microphone
+  records (MediaRecorder, `adapters/sound/recorder.ts`) until Stop, or 15 s; the recording is kept
+  with the animation as "My sound 1", "My sound 2"... and put on the sound row straight away, at
+  the first selected picture or the playhead, picked and played, as one undoable step. It's then
+  a sound like the library's: dragged in again from My sounds, moved, resized, louder or quieter,
+  played, and mixed into the video.
+- **Data:** a `recordings` table (Dexie version 2, a new table, nothing to move) of
+  `StoredRecording` (the audio as the browser recorded it, WebM or MP4, its name and length); the
+  sound row's clips name one as `mine/<id>`. The open animation's recordings are put into the sound
+  library (`setOwnSounds`, core/sound), so every lookup (name, length, playback, export) finds
+  them unchanged. Deleting an animation deletes its recordings; they count in its size.
+- **Backups** carry them (`recordings/<id>` with their name, length and kind of audio in
+  `project.json`); a restore gives them new ids and the clips follow; a clip whose recording is
+  missing is left out.
+- **Decisions:** recordings belong to their animation, not to the computer (a backup takes them
+  along). No editing of the recording itself; a sound's length is cut on the row, like any sound.
+  The microphone is held only while recording.
+- **Check:** `e2e/sounds.spec.ts` records from Chromium's fake microphone: on the row and under My
+  sounds, after a reload too, and it plays; the next one is My sound 2. Unit tests for the library
+  lookups, the repository (the contract), the database upgrade, the archive format and the backup;
+  a browser test plays and mixes a recording.
+
+### 34 · The capture view for phones and tablets *(added)*
+- **Builds:** `/studio` shows a second screen, made for taking pictures with a finger, on touch
+  screens narrower than 1300 px (`useViewChoice`; `?view=capture` or `?view=studio` picks one by
+  hand, and stays picked when a new animation is made). On the studio's graph paper:
+  - the **camera** across the whole width, with see-through; the **big red button** over its right
+    edge takes a picture (with a picture shown, it goes back to the camera);
+  - top left, in cardboard: a **cog** and **Play** (green, red while playing). The cog's list: square
+    icons for all projects, full screen (Android, iPad), see-through and switch camera; then **Share
+    as MP4** (the desktop's Save as MP4, its green bar while it's made, a cross to stop) and **Share
+    to finish on a computer (.zip)**, through the device's share sheet or a download;
+  - the **strip** of pictures along the bottom, edge to edge (only its top cardboard edge): all one
+    size, the newest in view, scrolled by the page's own hand (so never the browser's back swipe);
+    a tap shows a picture; a **long press** opens its menu (a Delete icon), and dragging on from the
+    hold **reorders** it, as on the desktop;
+  - no back, Delete or Undo buttons: a **swipe to the right** across the camera slides the whole
+    screen away with the finger, in 40 px jumps, over graph paper, and on to the projects.
+  Sideways first; upright the same.
+- **Decisions:** a separate screen instead of a responsive studio, so the desktop stays as it was:
+  the same animation and the same pieces underneath (`useProject`, the camera, `useCapture`,
+  see-through, playback, the commands), only placed for a finger. Its own root (`.nsc-capture-view`)
+  and styles; what both screens draw the same comes from `studio/styles/_pieces.scss` (the stage,
+  see-through, thumbnails, an export's progress, the graph paper, the fade-in), so neither's rules
+  reach the other. Lengths, extras, drawing and sounds are the full studio's; the capture view
+  plays them all. A backup shared from a tablet opens on the desktop with Open .zip project.
+- **Watch out:** an iPhone can't hide Safari's bars for a page (added to the Home Screen, the studio
+  opens without them), and its own swipe from the very left edge can't be switched off. The camera's
+  framing is the animation's, as set in the full studio.
+- **Check:** `e2e/capture.spec.ts`, on an emulated touch phone held sideways (Chromium): it opens
+  and takes pictures (after a reload too); tap, long press, Delete; reorder, with a mouse and a
+  finger; Play and see-through; Share gives the backup and the video; the swipe back (short: jumps
+  back; long: the projects) and All projects; a finger scrolls the strip; `?view=` both ways.
+
 ---
 
 ## Later (not planned)
 
-More picture layers, more overlay tracks, overlays that stick to a picture, recording sounds (sound effects are 29b), drawing on the
+More picture layers, more overlay tracks, overlays that stick to a picture, deleting or trimming a recording (recording is step 33), drawing on the
 time track (free drawing on pictures is step 24b),
 animating elements between keyframes, backgrounds/chroma key, cloud backup and sync (e.g. Supabase
 behind `ProjectRepository`), classroom sharing. Each would start with a `schemaVersion` bump and a
@@ -860,3 +920,5 @@ feature folder of its own.
 - [x] 30 Accessibility and keyboard map, replaced by a Help window ([page](public/steps/30-help.html))
 - [x] 31 Performance with long projects, measured first: no virtualising needed ([page](public/steps/31-performance.html))
 - [x] 32 Offline (PWA) ([page](public/steps/32-offline.html))
+- [x] 33 Record sounds, added ([page](public/steps/33-record-sounds.html))
+- [x] 34 The capture view for phones and tablets, added ([page](public/steps/34-capture-view.html))

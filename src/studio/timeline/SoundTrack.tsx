@@ -6,6 +6,7 @@ import { clipTicks, formatTicks, laneCount, moveSoundClip, resizeSoundClip, same
 import { soundSeconds } from "@/core/sound";
 import { previewSound } from "@/adapters/sound/sound";
 import { editorStore, useEditor } from "@/store/useEditor";
+import { useOwnSounds } from "@/features/sounds/ownSounds";
 import { saveSoon, settleSoon } from "../saveSoon";
 import { deleteSound, setSoundList, soundName, type SaveSounds } from "../soundEditing";
 import { useBarDrag } from "./useBarDrag";
@@ -22,6 +23,7 @@ import { useBarDrag } from "./useBarDrag";
 // progress the bars show it (`moving`); the saved list replaces it once the save comes back.
 export function SoundTrack({ frames, tickWidth, fps, onChange }: { frames: readonly Frame[]; tickWidth: number; fps: number; onChange: SaveSounds }) {
   const project = useEditor((state) => state.project);
+  useOwnSounds();   // redrawn when the animation's recordings are loaded: their bars' lengths
   const saved = useMemo(() => soundsOf(project), [project]);
   const picked = useEditor((state) => state.pickedSound);
   const [moving, setMoving] = useState<{ from: SoundClip[]; clips: SoundClip[] } | null>(null);

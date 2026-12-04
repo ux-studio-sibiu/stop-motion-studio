@@ -1,15 +1,9 @@
 "use client";
 
 import { Film, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { exportVideo, videoFormat, type VideoFormat } from "@/adapters/export/videoExport";
-import { mixSounds } from "@/adapters/sound/sound";
-import { exportFileName, videoFrames } from "@/core/export";
-import { soundsOf, totalTicks } from "@/core/model";
-import { projectExportRect } from "@/core/render";
 import { useEditor } from "@/store/useEditor";
-import { bitmaps } from "@/studio/media";
 import { useExport } from "@/studio/useExport";
+import { useVideoFormat, videoRecipe } from "./videoRecipe";
 
 // Save as MP4 (step 26), in the Save menu above Save as GIF: an MP4 (H.264), or a WebM (VP9)
 // where the browser can't make MP4s, of what's inside the dotted line at its full size, every
@@ -18,40 +12,13 @@ import { useExport } from "@/studio/useExport";
 // row is mixed in (AAC in an MP4, Opus in a WebM) where the browser can encode it.
 export function VideoExportButton() {
   const hasPictures = useEditor((state) => (state.project?.frameIds.length ?? 0) > 0);
-  const width = useEditor((state) => state.project?.width ?? 1280);
-  const height = useEditor((state) => state.project?.height ?? 720);
-  const margin = useEditor((state) => state.project?.safeMargin);
-  const [format, setFormat] = useState<VideoFormat | null>(null);   // null: not known yet, or none
+  const format = useVideoFormat();   // null: not known yet, or none
   const { run, progress, busy, note, stop } = useExport();
-
-  // What this browser can encode at this size (WebCodecs is asked; it can depend on the size).
-  useEffect(() => {
-    let current = true;
-    void videoFormat(projectExportRect({ width, height, safeMargin: margin })).then((found) => { if (current) setFormat(found); });
-    return () => { current = false; };
-  }, [width, height, margin]);
 
   if (!format) return null;
   const kind = format.extension === "mp4" ? "MP4" : "WebM";   // the button says which: Save as MP4, or Save as WebM where the browser can't make MP4s
 
-  const save = () => run({
-    make: async ({ project, frames, signal, onProgress }) => {
-      const overlays = project.overlays ?? [];
-      const audio = await mixSounds(soundsOf(project), project.fps, totalTicks(frames));   // the sound row (step 29b)
-      return exportVideo({
-        scene: { width: project.width, height: project.height, frames, overlays },
-        rect: projectExportRect(project),
-        frames: videoFrames(frames, overlays, project.fps),
-        format,
-        loadImage: (imageId) => bitmaps.load(imageId),
-        audio,
-        onProgress,
-        signal,
-      });
-    },
-    name: (project) => exportFileName(project.name, format.extension),
-    failed: "The video couldn't be made. Try again.",
-  });
+  const save = () => run(videoRecipe(format));
 
   const percent = Math.round((progress ?? 0) * 100);
   return (

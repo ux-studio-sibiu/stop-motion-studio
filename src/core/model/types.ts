@@ -71,3 +71,14 @@ export type StoredThumb = {
   projectId: string;
   blob: Blob;
 };
+
+// A sound a child recorded with the microphone (step 33), kept with its animation: the audio as
+// the browser recorded it (WebM or MP4), its name in the Sounds tab and its length.
+export type StoredRecording = {
+  id: string;
+  projectId: string;
+  blob: Blob;
+  name: string;
+  seconds: number;
+  createdAt: number;
+};

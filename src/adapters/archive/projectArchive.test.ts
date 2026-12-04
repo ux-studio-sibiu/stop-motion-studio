@@ -5,7 +5,7 @@ import { exportAllArchives, exportArchive, importArchive, importArchives, type D
 import { openStudioDb, type StudioDb } from "@/adapters/storage/db";
 import { createDexieRepository } from "@/adapters/storage/dexieRepository";
 import { ArchiveError } from "@/core/archive";
-import { createBubble, createFrame, createOverlay, createProject, createText, withProps, type ProjectRepository } from "@/core/model";
+import { createBubble, createFrame, createOverlay, createProject, createSoundClip, createText, withProps, type ProjectRepository } from "@/core/model";
 
 // Backing up and restoring against real storage (fake IndexedDB): what goes in comes back.
 // Pictures are opened by a stand-in (`decode`): there's no image decoder in Node.
@@ -94,6 +94,21 @@ describe("project archive", () => {
     const loaded = (await repository.loadProject(restored.id))!;
     const thumb = await repository.getThumb(loaded.frames[0].imageId);
     expect((await thumb!.text()).endsWith("small")).toBe(true);
+  });
+
+  it("a backup carries the recorded sounds, and the restored sound row plays the restored ones", async () => {
+    const original = await savedAnimation();
+    await repository.addRecording({ id: "voice", projectId: original.id, blob: new Blob(["my voice"], { type: "audio/webm" }), name: "My sound 1", seconds: 1.5, createdAt: 0 });
+    await repository.updateProject(original.id, { sounds: [createSoundClip("mine/voice", 2)] });
+    const { blob } = await exportArchive(repository, original.id);
+    await repository.deleteProject(original.id);
+
+    const restored = await importArchive(repository, blob, { decode });
+    const [voice] = await repository.listRecordings(restored.id);
+    expect(voice).toMatchObject({ name: "My sound 1", seconds: 1.5 });
+    expect(await voice.blob.text()).toBe("my voice");
+    expect(voice.blob.type).toBe("audio/webm");
+    expect((await repository.getProject(restored.id))?.sounds?.map((clip) => clip.sound)).toEqual([`mine/${voice.id}`]);
   });
 
   it("restoring twice makes two animations: it never overwrites", async () => {

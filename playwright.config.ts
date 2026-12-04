@@ -32,7 +32,7 @@ export default defineConfig<StudioOptions>({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        permissions: ["camera"],
+        permissions: ["camera", "microphone"],   // the fake devices: a camera playing a video, a microphone beeping (step 33)
         fakeCamera: "device",
         launchOptions: {
           args: [

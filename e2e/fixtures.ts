@@ -224,6 +224,36 @@ export class Studio {
 
   // Drags a sound from the Sounds tab (opening it) onto the stage, or onto the Sound Layer at a tick.
   // The drag starts first, which shows a hidden Sound Layer, then goes to where it lands.
+  // A finger on the screen, for the tests about touch (the capture view, the home page's column):
+  // Chromium's own touch events, through its DevTools protocol, as a tablet sends them. down, move
+  // and up a point at a time (to look at the page mid-gesture), or a whole drag along a line.
+  async finger(): Promise<Finger> {
+    const cdp = await this.page.context().newCDPSession(this.page);
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", points: { x: number; y: number }[]) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    const finger: Finger = {
+      down: (x, y) => send("touchStart", [{ x, y }]),
+      move: (x, y) => send("touchMove", [{ x, y }]),
+      up: () => send("touchEnd", []),
+      drag: async ([x1, y1], [x2, y2], { steps = 8, holdMs = 0 } = {}) => {
+        await finger.down(x1, y1);
+        if (holdMs) await this.page.waitForTimeout(holdMs);
+        for (let step = 1; step <= steps; step++) await finger.move(x1 + ((x2 - x1) * step) / steps, y1 + ((y2 - y1) * step) / steps);
+        await finger.up();
+      },
+    };
+    return finger;
+  }
+
+  // A long press (over the studio's half second) in the middle of an element: the button down,
+  // held, then up.
+  async longPress(target: Locator): Promise<void> {
+    const box = (await target.boundingBox())!;
+    await this.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await this.page.mouse.down();
+    await this.page.waitForTimeout(700);
+    await this.page.mouse.up();
+  }
+
   async dragSound(name: string, to: "stage" | { tick: number } = "stage"): Promise<void> {
     await this.page.getByRole("tab", { name: "Sounds" }).click();
     await this.soundTile(name).hover();   // waits until the tab is showing and the pill holds still
@@ -239,6 +269,13 @@ export class Studio {
 }
 
 // The projects page (home): the list of saved animations.
+export type Finger = {
+  down: (x: number, y: number) => Promise<unknown>;
+  move: (x: number, y: number) => Promise<unknown>;
+  up: () => Promise<unknown>;
+  drag: (from: [number, number], to: [number, number], options?: { steps?: number; holdMs?: number }) => Promise<void>;
+};
+
 export class Projects {
   constructor(readonly page: Page) {}
 

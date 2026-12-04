@@ -60,7 +60,8 @@ function noise(ctx: BaseAudioContext, seconds: number): AudioBufferSourceNode {
 }
 
 // A library sound as audio, made once and kept: a made sound is rendered from its notes, a
-// recorded one fetched from public/sounds/ and decoded. null for a sound this version doesn't
+// recorded one fetched from public/sounds/ and decoded, an animation's own recording decoded from
+// the audio stored with it (step 33). null for a sound this version doesn't
 // know, or a file that can't be loaded (the studio stays silent for it).
 const RATE = 44100;
 export const SOUND_FILES = "/sounds/";   // where the recorded files are served
@@ -71,6 +72,7 @@ export function soundBuffer(id: string): Promise<AudioBuffer | null> {
     buffer = (async () => {
       const entry = soundById(id);
       if (!entry || typeof OfflineAudioContext === "undefined") return null;
+      if ("blob" in entry) return new OfflineAudioContext(1, 1, RATE).decodeAudioData(await entry.blob.arrayBuffer());   // a recording of the animation's own
       if ("file" in entry) {
         const response = await fetch(SOUND_FILES + entry.file);
         if (!response.ok) return null;

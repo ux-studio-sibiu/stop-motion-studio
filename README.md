@@ -29,8 +29,12 @@ finished step has its own page in [`public/steps/`](public/steps/index.html), se
   eraser.
 - **Sound:** a sound row under the pictures with about 75 effects (18 made by a small synthesiser,
   the rest CC0 recordings), scheduled on the audio clock so they stay in step with the pictures,
-  and mixed into the exported video.
+  and mixed into the exported video. Children can **record their own** voices and noises with the
+  microphone; the recordings stay with the animation and travel in its backup.
 - **Playback** at 5-15 pictures a second, looping or not.
+- **On phones and tablets:** a capture view made for a finger, with the camera full size, a big
+  capture button, a strip of pictures, Play, full screen, and Share (the video, or a backup to
+  finish on a computer) through the device's share sheet.
 
 **Keeping and sharing it**
 - **Save as GIF** (encoded in a Web Worker) or **as video** (MP4 or WebM through WebCodecs, with its

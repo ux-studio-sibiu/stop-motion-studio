@@ -4,8 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 
 // The home page's column of animations, scrolled by the wheel anywhere on the page and by a finger
 // on it, round and round: past the last animation come the first ones again, with no end and no
-// jump to see, however few animations there are. Only from tablet width on, where the column
-// scrolls on its own (on a phone the page scrolls as usual).
+// jump to see, however few animations there are. Only from 1300 px wide on, where the column
+// scrolls on its own (narrower, the page scrolls as usual).
 //
 // How: copies of the list before and after the real one (ProjectsPage draws `copies` of each),
 // enough to fill the window whatever the list's length: one when it's taller than the window, more

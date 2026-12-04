@@ -37,6 +37,23 @@
       }
     }
 
+    // Record a sound (step 33): the button, and while it records how long so far; My sounds under it.
+    .record-sound {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+      margin-bottom: var(--space-2);
+    }
+
+    .record-status {
+      margin: 0;
+      font-size: var(--text-hint);
+      font-weight: 700;
+
+      &.is-problem { color: var(--color-danger); font-weight: 400; }
+    }
+
     // One sound: click to hear it, drag it onto the stage or the Sound Layer.
     .sound-tile {
       gap: 0.1875rem;

@@ -239,6 +239,6 @@ can be undone. Lists of data (element kinds, the sound library) are the "dynamic
 
 ## 7. Out of scope (for now)
 
-Several picture layers, recorded audio (sound effects are built: step 29b), drawing on the time track (drawing on pictures is built: step 24b), animating elements between keyframes,
+Several picture layers, editing recorded sounds (recording them is built: step 33; sound effects: step 29b), drawing on the time track (drawing on pictures is built: step 24b), animating elements between keyframes,
 chroma key, cloud sync and sharing, multi-user editing. The architecture leaves room for each; none is
 planned in the roadmap.

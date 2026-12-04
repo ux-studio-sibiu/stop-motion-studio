@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>33 Record sounds · Stop-motion Studio</title>
+<link rel="stylesheet" href="steps.css">
+<link rel="icon" href="/icon.svg?v=3" type="image/svg+xml">
+</head>
+<body>
+<main class="nsc-step">
+  <p class="eyebrow"><a href="index.html">Build steps</a> · Step 33 (added) · Part 10 Kids, polish and shipping</p>
+  <h1>Record sounds</h1>
+  <p class="intro">Children can record their <strong>own voices and noises</strong> with the microphone, in the Sounds tab. A recording is kept <strong>with the animation</strong>, goes on the sound row straight away, and from then on is a sound like the library's: moved, resized, louder or quieter, played, mixed into the video, and carried in the backup.</p>
+
+  <h2>What was built</h2>
+  <ul>
+    <li><strong>Record a sound</strong>, at the top of the Sounds tab under <strong>My sounds</strong> (<code>src/features/sounds/RecordSound.tsx</code>): press it, speak, press <strong>Stop</strong>; it says how long it has recorded, and stops by itself at 15 seconds. The recording is named "My sound 1", "My sound 2"... (<code>nextRecordingName</code>), listed under My sounds to drag in again, and added to the row at the first selected picture or the playhead, picked and played, as one undoable step.</li>
+    <li><strong>The recorder</strong> (<code>src/adapters/sound/recorder.ts</code>): the browser's MediaRecorder, with echo cancellation and noise suppression; the audio kept as the browser makes it (WebM with Opus in Chromium and Firefox, MP4 in Safari), its length measured by decoding it (a recorder's WebM doesn't say). The microphone is asked for when recording starts and let go when it stops.</li>
+    <li><strong>Storage:</strong> a <code>recordings</code> table (Dexie version 2: a new table, nothing to move), <code>StoredRecording</code>, with <code>addRecording</code> and <code>listRecordings</code> on the repository. Deleting an animation deletes its recordings, and they count in its size.</li>
+    <li><strong>One library for every sound:</strong> the open animation's recordings are put into the sound library (<code>setOwnSounds</code> in <code>core/sound</code>) as <code>mine/&lt;id&gt;</code>, so the name, the bar's length, playback and the video's mix find them through the same <code>soundById</code> as any sound. <code>useOwnSoundsOf</code> loads them when the studio opens an animation; <code>useOwnSounds</code> redraws the tab and the row when they change.</li>
+    <li><strong>Backups</strong> carry them: <code>recordings/&lt;id&gt;</code>, listed in <code>project.json</code> with their name, length and kind of audio. A restore gives them new ids and the sound row's clips follow; a clip whose recording is missing is left out; older backups have none.</li>
+  </ul>
+
+  <h2>Decisions</h2>
+  <ul>
+    <li><strong>A recording belongs to its animation,</strong> not to the computer: it goes wherever the animation goes (a backup, another device), and nowhere else.</li>
+    <li><strong>No editing of the recording itself.</strong> How much of it plays is cut on the row, like any sound. Deleting a recording from My sounds can come later.</li>
+    <li><strong>Straight onto the row</strong> after Stop: the child hears it and sees where it went, the way a library sound arrives.</li>
+  </ul>
+
+  <h2>Watch out</h2>
+  <ul>
+    <li>The microphone needs a secure page (HTTPS or localhost) and the child's (or teacher's) permission; refused, the tab says so and nothing else changes.</li>
+    <li>Safari records MP4 and Chromium WebM: a backup made in one plays in the other only where the browser can decode that audio (both can, today).</li>
+    <li>Leaving the tab or the animation while recording throws the recording away.</li>
+  </ul>
+
+  <h2>Check it</h2>
+  <ul>
+    <li>Sounds tab → Record a sound → say something → Stop: it's on the row and plays; reload, it's still there; Play and Save as video, it's in the film.</li>
+  </ul>
+  <div class="note">Checked while building: lint and typecheck are clean; 458 unit tests and the sound browser tests (9) pass; the sounds, projects and export specs pass (40) against the dev server, in Chromium with its fake microphone.</div>
+
+  <h2>Files in this step</h2>
+  <p><code>src/adapters/sound/recorder.ts</code>, <code>src/features/sounds/RecordSound.tsx</code>, <code>ownSounds.ts</code> (new); <code>src/features/sounds/SoundsPanel.tsx</code>, <code>_sounds.scss</code>; <code>src/core/sound/library.ts</code>; <code>src/adapters/sound/sound.ts</code>; <code>src/core/model/types.ts</code>, <code>repository.ts</code>; <code>src/adapters/storage/db.ts</code>, <code>dexieRepository.ts</code>; <code>src/core/archive/archive.ts</code>; <code>src/adapters/archive/projectArchive.ts</code>; <code>src/studio/Studio.tsx</code>, <code>timeline/SoundTrack.tsx</code>; <code>playwright.config.ts</code> (the microphone allowed); <code>e2e/sounds.spec.ts</code>; the docs.</p>
+  <p><strong>Tests added:</strong></p>
+  <ul>
+    <li>Unit, <code>library.test.ts</code>: recordings are found like library sounds, with their name and length, until another animation's are set; names count up after the highest taken.</li>
+    <li>Unit, <code>repositoryContract.ts</code>: each animation keeps its own recordings, oldest first; none for an animation that doesn't exist; they go with a deleted animation and count in its size; they come back with a restored one, and one of another animation stops the restore.</li>
+    <li>Unit, <code>dexieRepository.test.ts</code>: a version 1 database opens with its animations and room for recordings.</li>
+    <li>Unit, <code>archive.test.ts</code>: recordings are listed; restored with new ids, the clips following; a missing file rejects the archive; older archives have none. <code>projectArchive.test.ts</code>: a backup carries the recording and the restored row plays the restored one.</li>
+    <li>Browser, <code>sound.browser.test.ts</code>: a recording plays and is mixed into the video like a library sound.</li>
+    <li>End-to-end, <code>sounds.spec.ts</code>: recording from the fake microphone puts it on the row and under My sounds; after a reload it's still there and plays; the next one is My sound 2.</li>
+  </ul>
+  <p><strong>Tests changed:</strong> <code>dexieRepository.test.ts</code>'s schema check is now version 2 with the <code>recordings</code> table (a deliberate change). The recorder itself has no Node test: MediaRecorder and the microphone exist only in a browser, so the end-to-end test covers it.</p>
+
+  <h2>Review checklist</h2>
+  <ul class="checklist">
+    <li>a recording is on the row right after Stop, and under My sounds</li>
+    <li>it survives a reload, plays, and is heard in a saved video</li>
+    <li>a backup restored elsewhere brings the recording, and the row plays it</li>
+    <li>deleting the animation deletes its recordings</li>
+    <li>refusing the microphone says so and changes nothing</li>
+  </ul>
+
+  <nav class="pager">
+    <a href="32-offline.html">Previous: 32 · Offline (PWA)</a>
+    <a href="34-capture-view.html">Next: 34 · The capture view</a>
+  </nav>
+</main>
+</body>
+</html>

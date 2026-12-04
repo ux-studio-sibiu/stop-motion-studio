@@ -3,11 +3,13 @@ import {
   normaliseAngle, SCHEMA_VERSION, SHAPE, shapeProps, SPEECH_BUBBLE, TEXT, textProps,
   type Element, type ElementBox, type Frame, type Overlay, type Project, type SoundClip, type Transform,
 } from "../model";
+import { isOwnSound, ownSoundId } from "../sound";
 
 // The project archive (step 27): a backup of one animation as a .zip, `project.json` beside its
 // pictures (`images/<id>.jpg`, the photos as stored) and, optionally, their thumbnails
 // (`thumbs/<id>.jpg`, as the timeline shows them: a restore with them doesn't have to open every
-// photo to make them again, so it's much quicker). This file is the archive's format, which is
+// photo to make them again, so it's much quicker), and the sounds the child recorded
+// (`recordings/<id>`, step 33), which the sound row's clips name as "mine/<id>". This file is the archive's format, which is
 // the stable, public one: storage (Dexie) can change behind it, an archive made today must still
 // open later. Only `version` changes the format, and readManifest upgrades older ones.
 //
@@ -25,10 +27,13 @@ export const ARCHIVE_LIMITS = {
   strokes: 2000,            // lines in one drawing
   strokePoints: 20000,      // numbers in one line (x, y pairs)
   imageBytes: 25 * 1024 * 1024,        // one photo
+  recordings: 200,          // recorded sounds in one animation
+  recordingBytes: 25 * 1024 * 1024,    // one recorded sound
   totalBytes: 1536 * 1024 * 1024,      // everything unpacked
 } as const;
 
 export type ArchiveImage = { id: string; file: string; width: number; height: number; thumb?: string };   // thumb: its thumbnail's file, when the archive has one
+export type ArchiveRecording = { id: string; file: string; name: string; seconds: number; type: string };   // type: the audio's own (audio/webm, audio/mp4...)
 export type ArchiveFrame = { image: string; hold: number; transform: Transform; adjust: Frame["adjust"]; elements: Element[]; empty?: boolean };   // empty: a see-through picture
 export type ArchiveManifest = {
   format: typeof ARCHIVE_FORMAT;
@@ -37,14 +42,17 @@ export type ArchiveManifest = {
   project: Pick<Project, "name" | "width" | "height" | "fps" | "safeMargin" | "createdAt" | "updatedAt"> & { overlays: Overlay[]; sounds?: SoundClip[] };
   frames: ArchiveFrame[];   // in animation order
   images: ArchiveImage[];
+  recordings?: ArchiveRecording[];   // none before step 33
 };
 
 export const imageFile = (imageId: string) => `images/${imageId}.jpg`;
 export const thumbFile = (imageId: string) => `thumbs/${imageId}.jpg`;
+export const recordingFile = (recordingId: string) => `recordings/${recordingId}`;
 
 // The manifest for an animation: its frames in order, each with the picture it shows (several
-// frames can share one), and each picture once, with its thumbnail when there is one (`thumb`).
-export function archiveManifest(project: Project, frames: readonly Frame[], images: readonly { id: string; width: number; height: number; thumb?: boolean }[]): ArchiveManifest {
+// frames can share one), and each picture once, with its thumbnail when there is one (`thumb`);
+// then the animation's recorded sounds.
+export function archiveManifest(project: Project, frames: readonly Frame[], images: readonly { id: string; width: number; height: number; thumb?: boolean }[], recordings: readonly { id: string; name: string; seconds: number; type: string }[] = []): ArchiveManifest {
   const byId = new Map(frames.map((frame) => [frame.id, frame]));
   const ordered = project.frameIds.flatMap((id) => byId.get(id) ?? []);
   const used = new Set(ordered.map((frame) => frame.imageId));
@@ -55,6 +63,7 @@ export function archiveManifest(project: Project, frames: readonly Frame[], imag
     project: { name: project.name, width: project.width, height: project.height, fps: project.fps, safeMargin: project.safeMargin, overlays: project.overlays ?? [], sounds: project.sounds ?? [], createdAt: project.createdAt, updatedAt: project.updatedAt },
     frames: ordered.map((frame) => ({ image: frame.imageId, hold: frame.hold, transform: frame.transform, adjust: frame.adjust, elements: frame.elements ?? [], ...(frame.empty ? { empty: true } : {}) })),
     images: images.filter((image) => used.has(image.id)).map(({ id, width, height, thumb }) => ({ id, file: imageFile(id), width, height, ...(thumb ? { thumb: thumbFile(id) } : {}) })),
+    ...(recordings.length ? { recordings: recordings.map(({ id, name, seconds, type }) => ({ id, file: recordingFile(id), name, seconds, type })) } : {}),
   };
 }
 
@@ -77,7 +86,7 @@ export class ArchiveError extends Error {
 // What a restore saves: a new animation, with new ids for it, its frames and its pictures, so it
 // never overwrites anything (restoring twice makes two). `images` says which file in the archive
 // each new picture comes from.
-export type RestoredArchive = { project: Project; frames: Frame[]; images: (ArchiveImage & { file: string })[] };
+export type RestoredArchive = { project: Project; frames: Frame[]; images: (ArchiveImage & { file: string })[]; recordings: ArchiveRecording[] };
 
 export function readManifest(raw: unknown, { files, now = Date.now(), makeId = newId }: { files: ReadonlySet<string>; now?: number; makeId?: () => string }): RestoredArchive {
   const manifest = record(raw);
@@ -98,6 +107,17 @@ export function readManifest(raw: unknown, { files, now = Date.now(), makeId = n
     // A thumbnail only if it's named as one and in the archive; otherwise it's made again.
     const thumb = typeof image.thumb === "string" && /^thumbs\/[^/]+\.jpg$/.test(image.thumb) && files.has(image.thumb) ? image.thumb : undefined;
     pictures.set(image.id, { id: makeId(), file: image.file, width: size(image.width, MAX_WIDTH * 4), height: size(image.height, MAX_HEIGHT * 4), ...(thumb ? { thumb } : {}) });
+  }
+
+  // The recorded sounds (step 33): each one listed once and in the archive, a new id each; the
+  // sound row's clips follow them to their new ids below.
+  const recordings = new Map<string, ArchiveRecording>();
+  for (const item of list(manifest.recordings, ARCHIVE_LIMITS.recordings)) {
+    const recording = record(item);
+    if (!recording || typeof recording.id !== "string" || typeof recording.file !== "string" || recordings.has(recording.id)) throw new ArchiveError("not-archive");
+    if (!files.has(recording.file)) throw new ArchiveError("missing-pictures");
+    const type = typeof recording.type === "string" && /^audio\/[\w.+-]+(;.*)?$/.test(recording.type) ? recording.type : "audio/webm";
+    recordings.set(recording.id, { id: makeId(), file: recording.file, name: cleanName(typeof recording.name === "string" ? recording.name : "My sound"), seconds: Math.min(600, Math.max(0.05, number(recording.seconds, 1))), type });
   }
 
   const id = makeId();
@@ -128,7 +148,11 @@ export function readManifest(raw: unknown, { files, now = Date.now(), makeId = n
   const sounds = list(stored.sounds, ARCHIVE_LIMITS.sounds).flatMap((item): SoundClip[] => {
     const clip = record(item);
     if (!clip || typeof clip.sound !== "string" || clip.sound === "") return [];
-    return [cleanSoundClip({ id: typeof clip.id === "string" ? clip.id : makeId(), start: number(clip.start, 0), sound: clip.sound, volume: number(clip.volume, 1), length: typeof clip.length === "number" ? clip.length : undefined })];   // its own length, if it was given one
+    // A recorded sound by its new id; one whose recording isn't in the archive is left out.
+    const own = isOwnSound(clip.sound) ? recordings.get(clip.sound.slice("mine/".length)) : undefined;
+    if (isOwnSound(clip.sound) && !own) return [];
+    const sound = own ? ownSoundId(own.id) : clip.sound;
+    return [cleanSoundClip({ id: typeof clip.id === "string" ? clip.id : makeId(), start: number(clip.start, 0), sound, volume: number(clip.volume, 1), length: typeof clip.length === "number" ? clip.length : undefined })];   // its own length, if it was given one
   });
 
   const project: Project = {
@@ -146,7 +170,7 @@ export function readManifest(raw: unknown, { files, now = Date.now(), makeId = n
     updatedAt: now,   // restored now: it comes first in the list
   };
   const usedImages = new Set(restoredFrames.map((frame) => frame.imageId));
-  return { project, frames: restoredFrames, images: [...pictures.values()].filter((image) => usedImages.has(image.id)) };
+  return { project, frames: restoredFrames, images: [...pictures.values()].filter((image) => usedImages.has(image.id)), recordings: [...recordings.values()] };
 }
 
 // The kinds of object this version knows, each read through its own settings reader (which keeps

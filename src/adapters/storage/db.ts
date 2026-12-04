@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { Frame, Project, StoredImage, StoredThumb } from "@/core/model";
+import type { Frame, Project, StoredImage, StoredRecording, StoredThumb } from "@/core/model";
 
 export const DB_NAME = "stop-motion-studio";
 
@@ -8,6 +8,7 @@ export type StudioDb = Dexie & {
   frames: EntityTable<Frame, "id">;
   images: EntityTable<StoredImage, "id">;
   thumbs: EntityTable<StoredThumb, "imageId">;
+  recordings: EntityTable<StoredRecording, "id">;
 };
 
 // The IndexedDB layout. Each string lists the primary key first, then the fields that are
@@ -23,6 +24,8 @@ export function openStudioDb(name = DB_NAME): StudioDb {
     images: "id, projectId",
     thumbs: "imageId, projectId",
   });
+  // Step 33: the children's own recorded sounds, fetched per project. A new table, nothing to move.
+  db.version(2).stores({ recordings: "id, projectId" });
   // Frames saved before speech bubbles (step 23) have no `elements`: they read as having none,
   // so no migration is needed.
   db.frames.hook("reading", (frame) => (Array.isArray(frame.elements) ? frame : { ...frame, elements: [] }));

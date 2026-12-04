@@ -7,12 +7,15 @@ import { SOUND_CATEGORIES, SOUND_LIBRARY } from "@/core/sound";
 import { previewSound } from "@/adapters/sound/sound";
 import { useEditor } from "@/store/useEditor";
 import { addSound, changeSound, deleteSound, placeForSound, soundName, type SaveSounds } from "@/studio/soundEditing";
+import { RecordSound } from "./RecordSound";
 import { SoundTile } from "./SoundTile";
+import { useOwnSounds } from "./ownSounds";
 import "./_sounds.scss";
 
 // The Sounds tab (step 29b): sound effects to put in the animation, on the timeline's bottom row.
 //   - the picked sound (one picked on the row) first: how loud it is, and Delete;
-//   - then the library by category, as small pills: a click plays one; dragged onto the stage it's
+//   - then Record a sound (step 33), and the animation's own recordings under My sounds;
+//   - then the library by category, as small pills, like My sounds: a click plays one; dragged onto the stage it's
 //     added at the picture shown (the first selected one, or the start), dragged onto the Sound
 //     Layer at the time it's dropped. Either way it's picked and played.
 // Moving a sound in time is done on the row itself (SoundTrack).
@@ -22,6 +25,7 @@ export function SoundsPanel({ save }: { save: SaveSounds }) {
   const pickedId = useEditor((state) => state.pickedSound);
   const project = useEditor((state) => state.project);
   const picked = useMemo(() => soundsOf(project).find((clip) => clip.id === pickedId), [project, pickedId]);
+  const mine = useOwnSounds();
 
   return (
     <div className="nsc-sounds-panel">
@@ -39,6 +43,20 @@ export function SoundsPanel({ save }: { save: SaveSounds }) {
           <button type="button" className="icon-button is-small is-danger" onClick={() => void deleteSound(picked.id, save)}><Trash2 size={18} />Delete sound</button>
         </section>
       )}
+
+      <section className="category" aria-label="My sounds">
+        <h3>My sounds</h3>
+        <RecordSound key={project?.id} save={save} />
+        {mine.length > 0 && (
+          <ul>
+            {mine.map((entry) => (
+              <li key={entry.id}>
+                <SoundTile id={entry.id} name={entry.name} disabled={!hasProject} onPlace={(place) => void addSound(entry.id, place.on === "track" ? place.tick : placeForSound(), save)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {SOUND_CATEGORIES.map((category) => (
         <section key={category} className="category" aria-label={category}>
