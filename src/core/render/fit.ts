@@ -66,3 +66,14 @@ export function framingTransform(framing: Framing): { scale: number; moveX: numb
   const room = (1 - 1 / zoom) / 2;   // how far (of the picture's size) the middle can move each way
   return { scale: zoom, moveX: -x * room * 100 || 0, moveY: -y * room * 100 || 0 };
 }
+
+// Where the whole camera picture lies around a frame of frameWidth x frameHeight that shows its
+// framed crop (cover, then framedCrop): in the frame's own px, from its top-left corner, so the part
+// inside the frame is exactly what a capture saves and the rest lies round it, at the same scale.
+// The capture view's full-screen camera (CameraSurround).
+export function cameraAround(sourceWidth: number, sourceHeight: number, frameWidth: number, frameHeight: number, framing: Framing): Rect {
+  const crop = framedCrop(coverCrop(sourceWidth, sourceHeight, frameWidth, frameHeight), framing);
+  if (crop.width <= 0) return { x: 0, y: 0, width: 0, height: 0 };
+  const scale = frameWidth / crop.width;
+  return { x: -crop.x * scale || 0, y: -crop.y * scale || 0, width: sourceWidth * scale, height: sourceHeight * scale };   // || 0: never -0
+}

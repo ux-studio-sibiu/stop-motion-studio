@@ -211,3 +211,65 @@ test("a finger drags the strip along (no picture opened by it); with little in i
   await expect.poll(at).toBeLessThan(before - 200);
   await expect(page.getByRole("listbox", { name: "Pictures" }).getByRole("option", { selected: true })).toHaveCount(0);
 });
+
+test("the view fits the screen exactly, sideways and upright, and a pinch never zooms it", async ({ studio, page }) => {
+  await studio.withoutCamera();
+  await studio.open();
+  await studio.seedPictures(30);   // a full strip: still nothing past the screen's edge
+  for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await expect(strip(page)).toBeVisible();
+    const fit = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, scale: visualViewport!.scale }));
+    expect(fit).toEqual({ ...size, scale: 1 });
+  }
+
+  // Two fingers pinching apart on the stage: no zoom.
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", spread: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 195 - spread, y: 300, id: 1 }, { x: 195 + spread, y: 300, id: 2 }] });
+  await touch("touchStart", 20);
+  for (const spread of [40, 70, 100, 130]) await touch("touchMove", spread);
+  await touch("touchEnd", 0);
+  expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
+
+  // Safari's own pinch (its gesture events, which Chromium doesn't send): stopped too.
+  expect(await page.evaluate(() => !document.body.dispatchEvent(new Event("gesturestart", { bubbles: true, cancelable: true })))).toBe(true);
+});
+
+test("on a phone set to dark mode it stays light: white graph paper with dark lines, as on the desktop", async ({ studio, page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await studio.withoutCamera();
+  await studio.open();
+  const view = page.locator(".nsc-capture-view");
+  await expect(view).toBeVisible();
+  await expect(view).toHaveCSS("background-color", "rgb(238, 238, 238)");   // --color-studio, light
+  expect(await view.evaluate((element) => getComputedStyle(element, "::before").backgroundColor)).toBe("rgb(31, 36, 51)");   // the lines in dark ink
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(251, 247, 240)");   // and round it
+});
+
+test("the camera fills the screen, dimmed round the frame, which shows exactly the picture it takes; a picture shown has none round it", async ({ studio, page }, testInfo) => {
+  await studio.open();
+  const take = page.getByRole("button", { name: "Take a picture" });
+  const turnOn = page.getByRole("button", { name: "Turn on camera" });
+  await expect(turnOn.or(take)).toBeVisible();
+  if (await turnOn.isVisible()) await turnOn.click();
+  await expect(take).toBeEnabled({ timeout: 15_000 });
+  const frame = page.locator(".nsc-capture-view .stage-frame");
+  const around = page.locator(".camera-surround video");
+  for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    // The fake camera is 4:3: as wide as the 16:9 frame, reaching past it as far above as below.
+    await expect.poll(async () => {
+      const inside = (await frame.boundingBox())!;
+      const whole = (await around.boundingBox())!;
+      return [whole.x - inside.x, whole.width - inside.width, whole.height - inside.width * 3 / 4, (inside.y - whole.y) - (whole.y + whole.height - inside.y - inside.height)].map((gap) => Math.round(gap));
+    }).toEqual([0, 0, 0, 0]);
+    await page.screenshot({ path: testInfo.outputPath(`surround-${size.width}.png`) });
+  }
+
+  await take.click();
+  await expect(studio.pictures()).toHaveCount(1);
+  await studio.picture(1).click();
+  await expect(page.locator(".camera-surround")).toHaveCount(0);   // a picture on the graph paper, as before
+  await page.getByRole("button", { name: "Back to the camera" }).click();
+  await expect(page.locator(".camera-surround")).toHaveCount(1);
+});

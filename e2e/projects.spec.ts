@@ -624,3 +624,14 @@ test.describe("on a narrower screen", () => {
     });
   }
 });
+
+test("on a device set to dark mode the page stays light, as the studio's capture view does: white graph paper with dark lines", async ({ projects, page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await projects.open();
+  const backdrop = page.locator(".nsc-home-page");
+  await expect(backdrop).toHaveCSS("background-color", "rgb(238, 238, 238)");   // --color-studio, light
+  expect(await backdrop.evaluate((element) => getComputedStyle(element, "::before").backgroundColor)).toBe("rgb(31, 36, 51)");   // the lines in dark ink
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(251, 247, 240)");   // and round it
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("dialog")).toHaveCSS("color", "rgb(31, 36, 51)");   // its window too
+});

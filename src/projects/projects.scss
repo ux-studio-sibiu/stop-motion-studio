@@ -1,12 +1,17 @@
 @use "sass:math";
 @use "@/styles/breakpoints" as *;
 @use "@/styles/cardboard" as *;
+@use "@/styles/colours" as *;
 
 // From this width on, the title and the animations side by side, the animations in a slanted column
 // going round and round; narrower (phones, tablets, a narrow window), the title on top and the
 // animations below in a grid of cards, and the page scrolls, so the two never overlap. The same width
 // as the studio's capture view for touch screens (useViewChoice: CAPTURE_BELOW).
 $two-columns: 1300px;
+
+// Light in both schemes, as the capture view is: white graph paper with dark lines, even on a
+// device set to dark mode (the whole page, its Settings window and what shows round it too).
+html:has(.nsc-home-page) { @include light-colours; }
 
 // The full-screen backdrop behind the home page: the studio's page colour and its faint graph-paper
 // texture (studio.scss), across the whole window whatever the page's width, behind both columns.

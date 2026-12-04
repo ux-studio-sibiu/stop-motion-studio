@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampFraming, coverCrop, framedCrop, framingTransform, NO_FRAMING, nudgeFraming } from "@/core/render/fit";
+import { cameraAround, clampFraming, coverCrop, framedCrop, framingTransform, NO_FRAMING, nudgeFraming } from "@/core/render/fit";
 
 describe("coverCrop", () => {
   it("keeps the whole source when the shapes match", () => {
@@ -66,5 +66,40 @@ describe("camera framing", () => {
     expect(0.5 - moveX / 100).toBeCloseTo(kept.x + kept.width / 2);
     expect(0.5 - moveY / 100).toBeCloseTo(kept.y + kept.height / 2);
     expect(framingTransform(NO_FRAMING)).toEqual({ scale: 1, moveX: 0, moveY: 0 });
+  });
+});
+
+describe("cameraAround", () => {
+  it("puts a 4:3 camera round a 16:9 frame: as wide, the cut top and bottom above and below it", () => {
+    // 640 x 480 into 320 x 180: the crop is 640 x 360 from y 60, at half size.
+    expect(cameraAround(640, 480, 320, 180, NO_FRAMING)).toEqual({ x: 0, y: -30, width: 320, height: 240 });
+  });
+
+  it("puts an upright phone camera round the frame: its sides cut off left and right", () => {
+    // 720 x 1280 into 320 x 180: the crop is 720 x 405 from y 437.5, at 4/9.
+    const around = cameraAround(720, 1280, 320, 180, NO_FRAMING);
+    expect(around.width).toBeCloseTo(320);
+    expect(around.height).toBeCloseTo(568.89, 2);
+    expect(around.y).toBeCloseTo(-194.44, 2);
+    expect(around.x).toBeCloseTo(0);
+  });
+
+  it("a zoom makes the whole picture bigger round the frame, and moving the framing moves it the other way", () => {
+    // 1280 x 720 into 320 x 180, zoomed 2x to the right: the crop is 640 x 360 from x 640, y 180.
+    expect(cameraAround(1280, 720, 320, 180, { zoom: 2, x: 1, y: 0 })).toEqual({ x: -320, y: -90, width: 640, height: 360 });
+  });
+
+  it("the part of the picture inside the frame is exactly what a capture keeps", () => {
+    const framing = { zoom: 1.5, x: -0.4, y: 0.6 };
+    const crop = framedCrop(coverCrop(1920, 1080, 1280, 720), framing);
+    const around = cameraAround(1920, 1080, 640, 360, framing);
+    const scale = around.width / 1920;
+    expect(-around.x / scale).toBeCloseTo(crop.x);
+    expect(-around.y / scale).toBeCloseTo(crop.y);
+    expect(640 / scale).toBeCloseTo(crop.width);
+  });
+
+  it("without a picture yet, nothing", () => {
+    expect(cameraAround(0, 0, 320, 180, NO_FRAMING)).toEqual({ x: 0, y: 0, width: 0, height: 0 });
   });
 });

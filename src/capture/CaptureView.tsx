@@ -22,6 +22,7 @@ import { usePlayback } from "@/studio/usePlayback";
 import { useProject } from "@/studio/useProject";
 import { useStorageWatch } from "@/studio/useStorageWatch";
 import { useStudioCommands } from "@/studio/useStudioCommands";
+import { CameraSurround } from "./CameraSurround";
 import { CaptureStrip } from "./CaptureStrip";
 import { OptionsMenu } from "./OptionsMenu";
 import { useFullScreen } from "./useFullScreen";
@@ -93,6 +94,7 @@ export function CaptureView() {
   const fullScreen = useFullScreen();
   const router = useRouter();
   const screen = useRef<HTMLDivElement>(null);
+  const stageFrame = useRef<HTMLDivElement>(null);
   const swipeBack = useSwipeBack(screen, () => router.push("/"));
   const nextCamera = () => {
     const ids = camera.devices.map((device) => device.deviceId);
@@ -116,12 +118,15 @@ export function CaptureView() {
     <>
     {/* What a swipe back uncovers as the screen slides away: the projects page's graph paper. */}
     <div className="nsc-capture-underlay" aria-hidden="true" />
-    <div ref={screen} className={`nsc-capture-view${status !== "loading" ? " is-ready" : ""}`} aria-busy={status === "loading"}>
+    <div ref={screen} className={`nsc-capture-view${status !== "loading" ? " is-ready" : ""}${live && camera.stream ? " is-live" : ""}`} aria-busy={status === "loading"}>
       <h1 className="project-name visually-hidden">{projectName ?? ""}</h1>
+
+      {/* The camera full screen, dimmed, round the frame: the frame shows exactly the picture it takes. */}
+      {live && camera.stream && <CameraSurround stream={camera.stream} framing={framing} area={screen} frame={stageFrame} />}
 
       {/* A swipe to the right across the stage goes back to the projects (no back button). */}
       <main className="stage" aria-label="Stage" {...swipeBack}>
-        <div className={`stage-frame${capturing ? " is-capturing" : ""}`}>
+        <div ref={stageFrame} className={`stage-frame${capturing ? " is-capturing" : ""}`}>
           {!live ? <StagePicture /> : camera.stream ? (
             <>
               <CameraView stream={camera.stream} onVideo={onVideo} framing={framing} />

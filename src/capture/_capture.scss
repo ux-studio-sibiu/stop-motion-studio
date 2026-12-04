@@ -47,6 +47,23 @@
 
   .stage-frame { border: 0; }
 
+  // The camera full screen (CameraSurround): the whole live picture behind everything but the graph
+  // paper, dimmed, lined up with the frame; the frame, bright and edged in white, is the picture a
+  // capture takes. Only while the camera is live (is-live): a picture shown, or playing, is on the
+  // graph paper as before.
+  .camera-surround {
+    position: absolute;
+    inset: 0;
+    z-index: -1;   // over the graph paper (the root's ::before), under the stage and the rest
+    overflow: hidden;
+    background: var(--color-stage);
+    pointer-events: none;
+
+    video { position: absolute; max-width: none; filter: brightness(0.4); }
+  }
+
+  &.is-live .stage-frame { outline: 2px solid rgb(255 255 255 / 0.9); }
+
   // Top left, over the camera: the cog with the options under it, then Play.
   .capture-top {
     position: absolute;
@@ -340,7 +357,13 @@
 // While the capture view is open, a sideways drag is never the browser's own back (or forward) swipe,
 // wherever it starts (the stage and the strip already keep theirs: touch-action: none; this covers
 // the rest, the buttons at the top). The way back is the capture view's own swipe on the stage.
+// Light in both schemes: white graph paper with dark lines, as on the desktop, even on a phone set
+// to dark mode (the whole page, so nothing dark shows round it either).
+html:has(.nsc-capture-view) { @include light-colours; }
+
+// And the page itself never scrolls: the capture view fills the screen exactly, always.
 html:has(.nsc-capture-view),
 html:has(.nsc-capture-view) body {
   overscroll-behavior-x: none;
+  overflow: hidden;
 }

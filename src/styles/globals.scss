@@ -53,6 +53,14 @@ body {
   min-height: 100%;
 }
 
+// No zooming on a phone or tablet (with the viewport in the root layout and NoZoom): no double tap
+// to zoom, and the text never grows by itself when the device is turned.
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-ink);
