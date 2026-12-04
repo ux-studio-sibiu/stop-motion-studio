@@ -122,7 +122,10 @@ html:has(.nsc-home-page) { @include light-colours; }
   }
 
   .masthead {
-    --size: clamp(3.15rem, min(6.3vw, 9.5dvh), 4.9rem);   // a title card's height (the burst round the title follows it); by the height too, so the burst and buttons fit a short window
+    // A title card's height (the burst round the title follows it, 10 cards wide: TITLE_BURST); by the
+    // height too, so the burst and buttons fit a short window. Never smaller than 3.15rem, unless a
+    // phone is too narrow for it: then the burst as wide as the page inside its margins.
+    --size: clamp(min(3.15rem, (100vw - 2 * var(--space-3)) / 10), min(6.3vw, 9.5dvh), 4.9rem);
     display: grid;
     justify-items: center;
     gap: var(--space-3);
@@ -225,6 +228,21 @@ html:has(.nsc-home-page) { @include light-colours; }
     }
 
     .icon-button.is-go { --paint: var(--color-go); color: var(--color-on-strong); }
+
+    // A narrow phone: a little smaller, so all three still fit side by side (the icon ones square).
+    @media (max-width: 480px) {
+      gap: var(--space-2);
+
+      .icon-button,
+      .icon-button.is-go {
+        min-width: calc(var(--hit) * 1.25);
+        min-height: calc(var(--hit) * 1.25);
+        padding: 0 var(--space-3);
+      }
+
+      .icon-button:not(.new-button) { padding: 0; }
+      .icon-button.new-button { font-size: 1.75rem; }
+    }
 
     // NEW, large, in the title's typeface (its name for screen readers: New animation).
     .new-button {

@@ -600,7 +600,7 @@ test.describe("demo animations", () => {
 // buttons on top, the animations under them in rows of cards about the same size, and the page
 // scrolls to the rest. Nothing goes round, and nothing covers the buttons.
 test.describe("on a narrower screen", () => {
-  for (const size of [{ width: 1280, height: 720 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
+  for (const size of [{ width: 1280, height: 720 }, { width: 820, height: 1180 }, { width: 390, height: 844 }, { width: 360, height: 740 }]) {
     test(`at ${size.width} × ${size.height}, the animations are rows of cards under the title and buttons, and the page scrolls`, async ({ projects, studio, page }) => {
       await page.setViewportSize(size);
       await studio.withoutCamera();
@@ -611,6 +611,9 @@ test.describe("on a narrower screen", () => {
 
       const settings = (await page.getByRole("button", { name: "Settings" }).boundingBox())!;
       const cards = await projects.cards().evaluateAll((items) => items.map((item) => item.getBoundingClientRect()).map(({ top, width, height }) => ({ top: Math.round(top), width: Math.round(width), height: Math.round(height) })));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);   // nothing wider than the screen: no sideways scrolling
+      const buttons = await page.locator(".ctas > *").evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+      expect(new Set(buttons).size).toBe(1);   // the three buttons side by side
       expect(cards[0].top).toBeGreaterThan(settings.y + settings.height);   // under the buttons, not over them
       expect(new Set(cards.map((card) => card.top)).size).toBeGreaterThan(1);   // in rows, one under another
       expect(new Set(cards.map((card) => card.width)).size).toBe(1);   // all the same size
