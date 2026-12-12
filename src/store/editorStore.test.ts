@@ -154,14 +154,15 @@ describe("ui slice", () => {
 });
 
 describe("safe zone preview", () => {
-  it("shows the dragged margin (kept to 0-60) until the saved project has it", () => {
+  it("shows the dragged zone (kept in range) until the saved project has it", () => {
+    const zone = { top: 0.2, right: 0, bottom: 0.1, left: 0.05 };
     store.getState().loadProject(project, []);
-    store.getState().previewSafeMargin(90);
-    expect(store.getState().safeMarginPreview).toBe(60);
-    store.getState().syncProject({ ...project, safeMargin: 30 }, []);   // not saved yet: still shown
-    expect(store.getState().safeMarginPreview).toBe(60);
-    store.getState().syncProject({ ...project, safeMargin: 60 }, []);
-    expect(store.getState().safeMarginPreview).toBeNull();
+    store.getState().previewSafeZone({ ...zone, left: -0.5 });
+    expect(store.getState().safeZonePreview).toEqual({ ...zone, left: 0 });
+    store.getState().syncProject({ ...project, safeZone: { ...zone, top: 0.3 } }, []);   // not saved yet: still shown
+    expect(store.getState().safeZonePreview).toEqual({ ...zone, left: 0 });
+    store.getState().syncProject({ ...project, safeZone: { ...zone, left: 0 } }, []);
+    expect(store.getState().safeZonePreview).toBeNull();
   });
 });
 

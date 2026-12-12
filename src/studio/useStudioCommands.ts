@@ -1,7 +1,7 @@
 "use client";
 
-import { deleteFrames, duplicateFrames, nudgeFrames, reorderFrames, setAdjusts, setElements, setElementsOf, setFps, setHold, setOverlays, setSafeMargin, setSounds, setTransforms, type Command } from "@/core/commands";
-import type { Adjust, Element, Overlay, SoundClip, Transform } from "@/core/model";
+import { deleteFrames, duplicateFrames, nudgeFrames, reorderFrames, setAdjusts, setElements, setElementsOf, setFps, setHold, setOverlays, setSafeZone, setSounds, setTransforms, type Command } from "@/core/commands";
+import type { Adjust, Element, Overlay, SafeZone, SoundClip, Transform } from "@/core/model";
 import { editorStore } from "@/store/useEditor";
 import type { HoldChange } from "./timeline/useResize";
 
@@ -33,6 +33,6 @@ export function useStudioCommands(projectId: string | null, run: (command: Comma
     setOverlays: (from: readonly Overlay[], to: readonly Overlay[], label: string) => on((id) => setOverlays(id, from, to, label)),
     setSounds: (from: readonly SoundClip[], to: readonly SoundClip[], label: string) => on((id) => setSounds(id, from, to, label)),
     setSpeed: (from: number, to: number) => (from === to ? Promise.resolve(false) : on((id) => setFps(id, from, to))),
-    setSafeMargin: (from: number, to: number) => on((id) => setSafeMargin(id, from, to)),
+    setSafeZone: (from: SafeZone, to: SafeZone) => on((id) => setSafeZone(id, from, to)),
   };
 }

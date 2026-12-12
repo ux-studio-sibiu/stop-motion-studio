@@ -18,11 +18,12 @@ export function gifFrames(frames: readonly Pick<Frame, "hold">[], overlays: read
   return exportSegments(frames, overlays).map(({ tick, ticks }) => ({ tick, ticks, delay: cs(tick + ticks) - cs(tick) }));
 }
 
-// Small and medium are a set width; full is the exported part as it is (1208 × 680 for 1280 × 720
-// with the default safe zone): sharp, but several times the file.
-export type GifSize = "small" | "medium" | "full";
-export const GIF_SIZES: readonly GifSize[] = ["small", "medium", "full"];
-export const GIF_WIDTH: Readonly<Record<GifSize, number>> = { small: 320, medium: 640, full: Infinity };   // medium is the default
+// A share of the video's size (what's inside the safe zone), in percent, smallest first: 100 is the
+// exported part as it is (1208 × 680 for 1280 × 720 with the old default safe zone), sharp, but
+// several times the file of 50 (the default).
+export type GifSize = "33" | "50" | "75" | "100";
+export const GIF_SIZES: readonly GifSize[] = ["33", "50", "75", "100"];
+export const DEFAULT_GIF_SIZE: GifSize = "50";
 export const BIG_GIF_BYTES = 20 * 1024 * 1024;   // above this, the studio says the file is big
 
 // Quality: how hard the GIF is squeezed, in three steps. Lower makes a smaller file:
@@ -43,14 +44,12 @@ export const GIF_ENCODING: Readonly<Record<GifQuality, GifEncoding>> = {
   low: { colours: 128, format: "rgb444", tolerance: 20 },
 };
 
-// The size of the GIF's pictures: the exported part of the picture (exportRect, inside the safe
-// zone, the picture's own shape) scaled to the size's width, never up, keeping its shape. Even
-// numbers, like the video.
+// The size of the GIF's pictures: the exported part of the picture (inside the safe zone, any shape)
+// at that share of its size, keeping its shape. Even numbers, like the video.
 export function gifSize(rect: Pick<Rect, "width" | "height">, size: GifSize): { width: number; height: number } {
-  const width = Math.min(GIF_WIDTH[size], rect.width);
-  const height = (rect.height * width) / rect.width;
+  const share = Number(size) / 100;
   const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
-  return { width: even(width), height: even(height) };
+  return { width: even(rect.width * share), height: even(rect.height * share) };
 }
 
 // The GIF's file name: the animation's name (exportFileName).

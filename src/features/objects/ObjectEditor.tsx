@@ -6,6 +6,7 @@ import { editorStore, useEditor } from "@/store/useEditor";
 import { saveSoon } from "@/studio/saveSoon";
 import { commitPlaced, focusObjectText, previewPlaced, removePlaced, useStageObjects, type ObjectSaves, type Placed } from "./objectEditing";
 import { frameRunner, toProjectPoint, type FrameRunner } from "@/studio/stagePointer";
+import { useProjectSize } from "@/studio/useProjectSize";
 
 const CORNERS: readonly Corner[] = ["nw", "ne", "se", "sw"];   // in boxCorners' order
 type Kind = "move" | "resize" | "rotate" | "tail";
@@ -22,8 +23,7 @@ type Gesture = { kind: Kind; corner?: Corner; pointerId: number; start: Point; b
 export function ObjectEditor({ saves }: { saves: ObjectSaves }) {
   const { frame, overlays, placed } = useStageObjects();
   const selectedId = useEditor((state) => state.selectedElement);
-  const width = useEditor((state) => state.project?.width ?? 1280);
-  const height = useEditor((state) => state.project?.height ?? 720);
+  const { width, height } = useProjectSize();
   const layer = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   if (!frame) return null;

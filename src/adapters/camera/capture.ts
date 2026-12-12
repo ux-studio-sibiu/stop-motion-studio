@@ -7,7 +7,7 @@ const IMAGE_QUALITY = 0.9;
 const THUMB_QUALITY = 0.8;
 
 // Takes one picture from the live video: cover-cropped to the project's shape and resized
-// to its working resolution, so a 4:3 or 4K webcam both give a 1280x720 JPEG. The thumbnail
+// to its working resolution, so a 4:3 or 4K webcam both give a 1280x720 JPEG (720x1280 for an upright animation). The thumbnail
 // is made from that picture, not from the video, so it shows exactly the same crop.
 // `framing`: the camera's zoom and framing (core/render/fit), the same the stage shows.
 export async function captureFrame(video: HTMLVideoElement, size: { width: number; height: number }, framing: Framing = NO_FRAMING): Promise<Capture> {

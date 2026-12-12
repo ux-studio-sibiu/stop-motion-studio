@@ -8,6 +8,8 @@ export const SCHEMA_VERSION = 1;
 
 export const DEFAULT_WIDTH = 1280;
 export const DEFAULT_HEIGHT = 720;
+// The largest working resolution: 1920 on the long side, 1080 on the short one, whichever way up
+// (an upright animation, taken with a phone held upright, is 720 x 1280).
 export const MAX_WIDTH = 1920;
 export const MAX_HEIGHT = 1080;
 
@@ -39,8 +41,7 @@ export function createProject({ name = DEFAULT_NAME, width = DEFAULT_WIDTH, heig
     id: newId(),
     schemaVersion: SCHEMA_VERSION,
     name: cleanName(name),
-    width: evenSize(width, MAX_WIDTH),
-    height: evenSize(height, MAX_HEIGHT),
+    ...projectSize(width, height),
     fps: clampFps(fps),
     frameIds: [],
     createdAt: now,
@@ -71,19 +72,6 @@ export function cloneFrame(frame: Frame): Frame {
   return { ...frame, id: newId(), transform: { ...frame.transform }, adjust: { ...frame.adjust }, elements: cloneElements(frame.elements) };
 }
 
-// The safe zone's width: 0 (the whole picture is filmed) to 60 project px, whole pixels.
-export const SAFE_MARGIN = 20;
-export const MAX_SAFE_MARGIN = 60;
-
-export function clampSafeMargin(margin: number): number {
-  return Number.isFinite(margin) ? Math.min(MAX_SAFE_MARGIN, Math.max(0, Math.round(margin))) : SAFE_MARGIN;
-}
-
-// A project's safe zone, with the default for projects made before it could be set.
-export function safeMargin(project: Pick<Project, "safeMargin">): number {
-  return project.safeMargin === undefined ? SAFE_MARGIN : clampSafeMargin(project.safeMargin);
-}
-
 export function clampFps(fps: number): number {
   return Number.isFinite(fps) ? Math.min(MAX_FPS, Math.max(MIN_FPS, Math.round(fps))) : DEFAULT_FPS;
 }
@@ -92,7 +80,34 @@ export function clampHold(hold: number): number {
   return Number.isFinite(hold) ? Math.max(1, Math.round(hold)) : 1;
 }
 
-// H.264 (step 26) needs even dimensions; also cap to the maximum working resolution.
+// An animation's size: even (H.264, step 26 needs that), the long side at most MAX_WIDTH and the
+// short one at most MAX_HEIGHT, either way up. Unreadable: the default.
+export function projectSize(width: number, height: number): { width: number; height: number } {
+  const w = Number.isFinite(width) ? width : DEFAULT_WIDTH;
+  const h = Number.isFinite(height) ? height : DEFAULT_HEIGHT;
+  const upright = h > w;
+  return { width: evenSize(w, upright ? MAX_HEIGHT : MAX_WIDTH), height: evenSize(h, upright ? MAX_WIDTH : MAX_HEIGHT) };
+}
+
+// The animation's shape for a device held upright or not: the same two sides, the long one
+// across or up. An empty animation takes it in the capture view, so its pictures fill the screen.
+export function shapeFor(size: { width: number; height: number }, upright: boolean): { width: number; height: number } {
+  const long = Math.max(size.width, size.height);
+  const short = Math.min(size.width, size.height);
+  return upright ? { width: short, height: long } : { width: long, height: short };
+}
+
+// The shape as two small whole numbers (1280 x 720: 16 and 9; 720 x 1280: 9 and 16), for the
+// stage's CSS to size its frame in whole pixels. A shape with no small terms keeps its own sides.
+export function shapeTerms(size: { width: number; height: number }): { width: number; height: number } {
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  const divisor = gcd(size.width, size.height) || 1;
+  const terms = { width: size.width / divisor, height: size.height / divisor };
+  return terms.width <= 64 && terms.height <= 64 ? terms : { width: size.width, height: size.height };
+}
+
+export const isUpright = (size: { width: number; height: number }): boolean => size.height > size.width;
+
 function evenSize(size: number, max: number): number {
   const whole = Number.isFinite(size) ? Math.min(max, Math.max(2, Math.round(size))) : max;
   return whole - (whole % 2);

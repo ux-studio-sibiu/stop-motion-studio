@@ -1,10 +1,11 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { gapAt, moveIds, sameOrder, type Frame } from "@/core/model";
 import { Thumb } from "@/studio/timeline/Thumb";
 import { optionId } from "@/studio/timeline/useTimelineSelection";
+import { useThumbRatio } from "@/studio/useProjectSize";
 
 const HOLD_MS = 500;   // how long a press lasts before it's a long press
 const STILL_PX = 8;    // how far a finger may move and still be pressing (more: it's scrolling the strip, or, once held, dragging)
@@ -48,6 +49,7 @@ export function CaptureStrip({ frames, shown, onView, onDelete, onReorder }: {
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [menu]);
+  const thumbRatio = useThumbRatio();   // the pictures' shape, upright or wide
   const open = menu && frames.some((frame) => frame.id === menu.id) ? menu : null;
 
   // Once a picture is held, a finger moves it, not the strip or the page (from the hold on, before
@@ -144,7 +146,7 @@ export function CaptureStrip({ frames, shown, onView, onDelete, onReorder }: {
 
   const dragged = drag ? frames.find((frame) => frame.id === drag.id) : undefined;
   return (
-    <div ref={root} className="capture-strip">
+    <div ref={root} className="capture-strip" style={{ "--thumb-ratio": thumbRatio } as CSSProperties}>
       {/* The pictures to pick from, one shown at a time. */}
       <div ref={strip} className="strip" onScroll={() => { if (!press.current?.held) endPress(); }}
         onPointerDown={scrollStart} onPointerMove={scrollMove} onPointerUp={scrollEnd} onPointerCancel={scrollEnd}>

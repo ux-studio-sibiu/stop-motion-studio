@@ -6,6 +6,7 @@ import { drawOnionSkin } from "@/core/render";
 import { useEditor, useShownFrames } from "@/store/useEditor";
 import { bitmaps } from "@/studio/media";
 import { useCanvasDraw } from "@/studio/useCanvasDraw";
+import { useProjectSize } from "@/studio/useProjectSize";
 import "./_onion-skin.scss";
 
 // See-through: the picture(s) before, drawn faintly with the same renderer, so a toy can be lined
@@ -21,8 +22,7 @@ export function OnionSkin({ mode }: { mode: "camera" | "frame" }) {
   const frames = useShownFrames();   // with any change not saved yet
   const selection = useEditor((state) => state.selection);
   const settings = useEditor((state) => state.onionSkin);
-  const width = useEditor((state) => state.project?.width ?? 1280);
-  const height = useEditor((state) => state.project?.height ?? 720);
+  const { width, height } = useProjectSize();
   const canvas = useRef<HTMLCanvasElement>(null);
 
   // camera: the next capture goes after the selection (step 12), so the ghost is what's before that.

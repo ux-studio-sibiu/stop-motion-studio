@@ -30,7 +30,7 @@ export const remembered = {
   drawTool: definePreference("draw-tool", asString),                   // the Draw tab: pencil or eraser (step 24b)
   drawColour: definePreference("draw-colour", asString),               //   the pencil colour
   drawWidth: definePreference("draw-width", asString),                 //   the pencil width
-  gifSize: definePreferenceFamily("gif-size", asOneOf(GIF_SIZES)),               // each animation's GIF: small, medium or full size (step 25)
+  gifSize: definePreferenceFamily("gif-size", asOneOf(GIF_SIZES)),               // each animation's GIF: 33, 50, 75 or 100% of the video's size (step 25; an older small, medium or full: the default)
   gifQuality: definePreferenceFamily("gif-quality", asOneOf(GIF_QUALITIES)),      //   and low, medium or high quality
   captureSound: definePreference("capture-sound", asBoolean),          // the shutter click when a picture is taken (step 29)
   timelineLayers: definePreferenceFamily("timeline-layers", asTimelineLayers),   // each animation's timeline: which extra rows show (objects in time, sounds), and the ruler's gradations

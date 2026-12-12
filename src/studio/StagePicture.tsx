@@ -6,6 +6,7 @@ import { renderAt, renderPicture } from "@/core/render";
 import { useEditor, useShownFrames, useShownOverlays } from "@/store/useEditor";
 import { bitmaps } from "./media";
 import { useCanvasDraw } from "./useCanvasDraw";
+import { useProjectSize } from "@/studio/useProjectSize";
 
 // A picture on the stage, drawn by the renderer exactly as export will draw it:
 //   - while playing, whatever is at the playhead;
@@ -17,8 +18,7 @@ export function StagePicture() {
   const selection = useEditor((state) => state.selection);
   const isPlaying = useEditor((state) => state.isPlaying);
   const playhead = useEditor((state) => state.playhead);
-  const width = useEditor((state) => state.project?.width ?? 1280);
-  const height = useEditor((state) => state.project?.height ?? 720);
+  const { width, height } = useProjectSize();
   const canvas = useRef<HTMLCanvasElement>(null);
 
   const index = isPlaying ? frameIndexAt(frames, playhead) : shownIndex(frames.map((frame) => frame.id), selection);

@@ -7,6 +7,7 @@ import { useEditor, useShownFrames, editorStore } from "@/store/useEditor";
 import { bitmaps } from "@/studio/media";
 import { cancelPreview, commitPreview, commitSoon, previewEach, shownTransform, useEditTargets, type SaveTransforms } from "./transformEditing";
 import { frameRunner, toProjectPoint, type FrameRunner } from "@/studio/stagePointer";
+import { useProjectSize } from "@/studio/useProjectSize";
 
 const HANDLE_DISTANCE = 70;   // project px in from the picture's top edge
 const HANDLE_RADIUS = 26;
@@ -26,8 +27,7 @@ export function StageEditor({ save }: { save: SaveTransforms }) {
   const frames = useShownFrames();
   const selection = useEditor((state) => state.selection);
   const seeThrough = useEditor((state) => state.onionSkin.on);
-  const width = useEditor((state) => state.project?.width ?? 1280);
-  const height = useEditor((state) => state.project?.height ?? 720);
+  const { width, height } = useProjectSize();
   const element = useRef<HTMLDivElement>(null);
   const gesture = useRef<Edit | null>(null);
   const [guides, setGuides] = useState<{ x: number | null; y: number | null } | null>(null);

@@ -240,7 +240,7 @@
     display: grid;
     place-items: center;
     height: 100%;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: var(--thumb-ratio, 16 / 9);
     padding: 0;
     overflow: hidden;
     border: 3px solid transparent;
@@ -274,7 +274,7 @@
     position: fixed;
     z-index: 40;
     height: calc(var(--strip-height) - 2 * var(--space-2));
-    aspect-ratio: 16 / 9;
+    aspect-ratio: var(--thumb-ratio, 16 / 9);
     overflow: hidden;
     border: 3px solid var(--color-accent);
     border-radius: 4px;

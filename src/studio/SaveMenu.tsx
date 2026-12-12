@@ -12,7 +12,7 @@ export function SaveMenu({ children }: { children: ReactNode }) {
   const { open, toggle, ref } = useDropdown();
   return (
     <div ref={ref} className="nsc-save-menu option-menu opens-below">
-      <button type="button" className={`icon-button save-button${open ? " is-on" : ""}`} aria-label="Save" title="Save the animation as a video or a GIF" aria-expanded={open} aria-haspopup="true" onClick={toggle}>
+      <button type="button" className={`icon-button save-button${open ? " is-on" : ""}`} aria-label="Save" title="Save the animation as a video or a GIF, or a picture as a JPG" aria-expanded={open} aria-haspopup="true" onClick={toggle}>
         <Save size={24} /><ChevronDown className="caret" size={20} />
       </button>
       <div className="options" role="group" aria-label="Save as" hidden={!open}>{children}</div>

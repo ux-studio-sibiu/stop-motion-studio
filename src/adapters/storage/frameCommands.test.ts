@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { addFrames, createHistory, deleteFrames, duplicateFrames, nudgeFrames, reorderFrames, setAdjusts, setElements, setElementsOf, setFps, setHold, setOverlays, setSafeMargin, setSounds, setTransforms, type History } from "@/core/commands";
-import { createBubble, createFrame, createOverlay, createProject, createSoundClip, createText, moveIds, moveOverlay, moveSoundClip, overlaysOf, soundsOf, withProps, type Project, type ProjectRepository } from "@/core/model";
+import { addFrames, createHistory, deleteFrames, duplicateFrames, nudgeFrames, reorderFrames, setAdjusts, setElements, setElementsOf, setFps, setHold, setOverlays, setSafeZone, setSounds, setTransforms, type History } from "@/core/commands";
+import { createBubble, createFrame, createOverlay, createProject, createSoundClip, createText, moveIds, moveOverlay, moveSoundClip, clampSafeZone, overlaysOf, safeZoneOf, soundsOf, withProps, type Project, type ProjectRepository } from "@/core/model";
 import { openStudioDb, type StudioDb } from "@/adapters/storage/db";
 import { createDexieRepository } from "@/adapters/storage/dexieRepository";
 
@@ -246,19 +246,21 @@ describe("setElements", () => {
   });
 });
 
-describe("setSafeMargin", () => {
-  it("changes the safe zone, kept to 0-60 px; undo puts it back", async () => {
-    await history.run(setSafeMargin(project.id, 20, 45));
-    expect((await repository.getProject(project.id))?.safeMargin).toBe(45);
-    await history.run(setSafeMargin(project.id, 45, 200));
-    expect((await repository.getProject(project.id))?.safeMargin).toBe(60);
+describe("setSafeZone", () => {
+  it("changes the safe zone's sides, kept in range; undo puts back the zone as it was", async () => {
+    const before = clampSafeZone(safeZoneOf(project));   // the old band all round (none of its own yet), as saved
+    await history.run(setSafeZone(project.id, before, { ...before, top: 0.25 }));
+    expect((await repository.getProject(project.id))?.safeZone).toEqual({ ...before, top: 0.25 });
+    await history.run(setSafeZone(project.id, { ...before, top: 0.25 }, { ...before, top: 0.25, left: -1 }));
+    expect((await repository.getProject(project.id))?.safeZone).toEqual({ ...before, top: 0.25, left: 0 });   // past the edge: that side cuts nothing
     await history.undo();
     await history.undo();
-    expect((await repository.getProject(project.id))?.safeMargin).toBe(20);
+    expect(safeZoneOf((await repository.getProject(project.id))!)).toEqual(before);
   });
 
   it("isn't recorded when it stays the same", async () => {
-    await expect(history.run(setSafeMargin(project.id, 20, 20.2))).rejects.toThrow();
+    const zone = safeZoneOf(project);
+    await expect(history.run(setSafeZone(project.id, zone, { ...zone }))).rejects.toThrow();
     expect(history.state().canUndo).toBe(false);
   });
 });

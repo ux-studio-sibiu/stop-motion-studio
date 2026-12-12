@@ -13,7 +13,7 @@ export type GifFromWorker = { type: "added" } | { type: "done"; bytes: ArrayBuff
 
 export type GifExportOptions = {
   scene: Scene;                 // the whole animation, at the project's size
-  rect: Rect;                   // the part that goes in the file (exportRect)
+  rect: Rect;                   // the part that goes in the file (projectExportRect)
   size: { width: number; height: number };   // the file's pictures (gifSize)
   frames: readonly GifFrame[];  // what becomes the GIF's pictures (gifFrames)
   encoding?: GifEncoding;       // how hard it's squeezed (GIF_ENCODING: the quality); high by default

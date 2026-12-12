@@ -1,7 +1,7 @@
 "use client";
 
 import { appRepository } from "@/adapters/storage/appRepository";
-import { drawExportFrame } from "@/core/export/frame";
+import { drawExportPicture, exportSize } from "@/core/export/frame";
 import { overlaysOf, type Project } from "@/core/model";
 import { projectExportRect, type DrawableImage } from "@/core/render";
 
@@ -22,16 +22,10 @@ export async function renderCover(project: Project): Promise<Blob | null> {
   const bitmap = await createImageBitmap(stored);
   try {
     const rect = projectExportRect(loaded.project);
-    const width = Math.min(COVER_WIDTH, rect.width);
-    const height = Math.max(1, Math.round((width * rect.height) / rect.width));
-    const canvas = (w: number, h: number) => {
-      const ctx = new OffscreenCanvas(w, h).getContext("2d");
-      if (!ctx) throw new Error("Canvas 2D isn't available.");
-      return ctx;
-    };
-    const out = canvas(width, height);
+    const size = exportSize(rect, COVER_WIDTH);
+    const out = new OffscreenCanvas(size.width, size.height).getContext("2d");
     const scene = { width: loaded.project.width, height: loaded.project.height, frames: [first], overlays: overlaysOf(loaded.project) };
-    drawExportFrame({ full: canvas(scene.width, scene.height), crop: canvas(rect.width, rect.height), out }, scene, () => bitmap as DrawableImage, 0, rect);
+    if (!out || !drawExportPicture(out, scene, () => bitmap as DrawableImage, 0, rect)) return null;
     return await out.canvas.convertToBlob(first.empty ? { type: "image/png" } : { type: "image/jpeg", quality: 0.85 });
   } finally {
     bitmap.close();

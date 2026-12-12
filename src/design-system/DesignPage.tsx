@@ -293,8 +293,11 @@ export function DesignPage() {
             <div className="stage-frame">
               <div className="ds-picture" style={photo(1)} />
               <svg className="safe-zone" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">
-                <path className="veil" fillRule="evenodd" d="M0 0h1280v720h-1280z M20 20v680h1240v-680z" />
-                <rect className="edge" x={20} y={20} width={1240} height={680} />
+                <path className="veil" fillRule="evenodd" d="M0 0h1280v720h-1280z M36 20v680h1208v-680z" />
+                <line className="edge is-top" x1={0} y1={20} x2={1280} y2={20} />
+                <line className="edge is-right" x1={1244} y1={0} x2={1244} y2={720} />
+                <line className="edge is-bottom" x1={0} y1={700} x2={1280} y2={700} />
+                <line className="edge is-left" x1={36} y1={0} x2={36} y2={720} />
               </svg>
               <div className="nsc-object-editor">
                 <svg viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">
@@ -374,7 +377,7 @@ export function DesignPage() {
                 <div className="options" role="group" aria-label="Playback options">
                   <label className="option"><span>Speed</span><span className="range-ends"><span>Slow</span><input type="range" min={0} max={5} defaultValue={2} /><span>Fast</span></span></label>
                   <label className="option is-check"><input type="checkbox" defaultChecked /><span>Loop</span></label>
-                  <label className="option"><span>Safe zone: 20 px</span><input type="range" min={0} max={60} defaultValue={20} /></label>
+                  <div className="option video-size"><span>Video size: <strong>1208 × 680</strong></span><span className="hint">Hold Shift and drag the dotted lines on the stage to change it.</span></div>
                 </div>
               </div>
               <div className="nsc-see-through option-menu">

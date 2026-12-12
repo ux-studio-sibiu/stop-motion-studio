@@ -102,6 +102,18 @@ test("a held picture dragged along the strip moves there; dropped where it was, 
   expect(await studio.order()).toEqual(moved);
 });
 
+test("the safe zone shows on the stage, its four lines across the picture, and can't be moved here", async ({ studio, page }) => {
+  await studio.withoutCamera();
+  await studio.open();
+  await studio.seedPictures(1);
+  await studio.picture(1).click();
+  await expect(page.locator(".nsc-capture-view .safe-zone .edge")).toHaveCount(4);   // the default zone: all four sides cut
+  await expect(page.locator(".nsc-capture-view .safe-zone .edge.is-top")).toHaveAttribute("x2", "1280");   // right across
+  await page.keyboard.down("Shift");
+  await expect(page.locator(".safe-zone-handle")).toHaveCount(0);   // seen here, moved in the full studio
+  await page.keyboard.up("Shift");
+});
+
 test("Play plays the animation on the stage and pauses; see-through is a switch under the cog", async ({ studio, page }) => {
   await studio.withoutCamera();
   await studio.open();
@@ -235,6 +247,27 @@ test("the view fits the screen exactly, sideways and upright, and a pinch never 
   expect(await page.evaluate(() => !document.body.dispatchEvent(new Event("gesturestart", { bubbles: true, cancelable: true })))).toBe(true);
 });
 
+test("held upright, a new animation is upright: the frame as wide as the screen, the pictures 720 × 1280; turned sideways later, it stays upright", async ({ studio, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await studio.open();
+  const frame = page.locator(".nsc-capture-view .stage-frame");
+  await expect.poll(async () => { const box = (await frame.boundingBox())!; return [Math.round(box.width), Math.round(box.height)]; }).toEqual([387, 688]);   // 9:16, in whole pixels (43 x 9 by 43 x 16)
+
+  const take = page.getByRole("button", { name: "Take a picture" });
+  const turnOn = page.getByRole("button", { name: "Turn on camera" });
+  await expect(turnOn.or(take)).toBeVisible();
+  if (await turnOn.isVisible()) await turnOn.click();
+  await expect(take).toBeEnabled({ timeout: 15_000 });
+  await take.click();
+  await expect(studio.pictures()).toHaveCount(1);
+  await studio.picture(1).click();
+  await expect(page.locator(".nsc-capture-view .stage-picture")).toHaveAttribute("width", "720");
+  await expect(page.locator(".nsc-capture-view .stage-picture")).toHaveAttribute("height", "1280");
+
+  await page.setViewportSize({ width: 844, height: 390 });   // with a picture in it, it keeps its shape
+  await expect.poll(async () => { const box = (await frame.boundingBox())!; return box.height > box.width; }).toBe(true);
+});
+
 test("on a phone set to dark mode it stays light: white graph paper with dark lines, as on the desktop", async ({ studio, page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await studio.withoutCamera();
@@ -255,16 +288,22 @@ test("the camera fills the screen, dimmed round the frame, which shows exactly t
   await expect(take).toBeEnabled({ timeout: 15_000 });
   const frame = page.locator(".nsc-capture-view .stage-frame");
   const around = page.locator(".camera-surround video");
-  for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
-    await page.setViewportSize(size);
-    // The fake camera is 4:3: as wide as the 16:9 frame, reaching past it as far above as below.
-    await expect.poll(async () => {
-      const inside = (await frame.boundingBox())!;
-      const whole = (await around.boundingBox())!;
-      return [whole.x - inside.x, whole.width - inside.width, whole.height - inside.width * 3 / 4, (inside.y - whole.y) - (whole.y + whole.height - inside.y - inside.height)].map((gap) => Math.round(gap));
-    }).toEqual([0, 0, 0, 0]);
-    await page.screenshot({ path: testInfo.outputPath(`surround-${size.width}.png`) });
-  }
+  // Sideways, the fake camera (4:3) is as wide as the 16:9 frame, reaching past it as far above as
+  // below. Held upright, the empty animation turns upright (9:16): the camera is as tall as the
+  // frame, reaching past it as far left as right.
+  await expect.poll(async () => {
+    const inside = (await frame.boundingBox())!;
+    const whole = (await around.boundingBox())!;
+    return [whole.x - inside.x, whole.width - inside.width, whole.height - inside.width * 3 / 4, (inside.y - whole.y) - (whole.y + whole.height - inside.y - inside.height)].map((gap) => Math.round(gap) || 0);
+  }).toEqual([0, 0, 0, 0]);
+  await page.screenshot({ path: testInfo.outputPath("surround-sideways.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => {
+    const inside = (await frame.boundingBox())!;
+    const whole = (await around.boundingBox())!;
+    return [whole.y - inside.y, whole.height - inside.height, whole.width - inside.height * 4 / 3, (inside.x - whole.x) - (whole.x + whole.width - inside.x - inside.width)].map((gap) => Math.round(gap) || 0);
+  }).toEqual([0, 0, 0, 0]);
+  await page.screenshot({ path: testInfo.outputPath("surround-upright.png") });
 
   await take.click();
   await expect(studio.pictures()).toHaveCount(1);

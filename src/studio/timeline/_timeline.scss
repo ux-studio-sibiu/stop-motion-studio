@@ -322,8 +322,8 @@
   // The small copy following the pointer while reordering.
   .drag-ghost {
     position: fixed;
-    width: 4.5rem;
-    aspect-ratio: 16 / 9;
+    height: 2.53rem;   // a wide picture 4.5rem across; an upright one as tall
+    aspect-ratio: var(--thumb-ratio, 16 / 9);
     border-radius: 6px;
     box-shadow: var(--shadow-dragged), 0 0 0 2px var(--color-focus);
     transform: translate(-50%, -70%) rotate(-3deg);
@@ -378,7 +378,7 @@
     padding: var(--space-1);
     border: 2px dashed currentColor;
     border-radius: var(--radius-small);
-    background: transparent;
+    background: rgb(255 255 255 / 0.5);   // white paper, half see-through
     color: inherit;
     font: inherit;
     cursor: pointer;

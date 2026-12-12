@@ -94,7 +94,7 @@ test("each animation keeps its own tab, timeline layers and GIF settings", async
   await page.keyboard.press("Escape");
   await openGifSettings();
   await gifSize.fill("0");
-  await expect(gifSize).toHaveAttribute("aria-valuetext", /^small/);
+  await expect(gifSize).toHaveAttribute("aria-valuetext", /^33%/);
   await page.keyboard.press("Escape");
   const first = page.url();
 
@@ -103,7 +103,7 @@ test("each animation keeps its own tab, timeline layers and GIF settings", async
   await expect(tab("Camera")).toHaveAttribute("aria-selected", "true");
   await expect(gradations).toHaveCount(0);
   await openGifSettings();
-  await expect(gifSize).toHaveAttribute("aria-valuetext", /^medium/);
+  await expect(gifSize).toHaveAttribute("aria-valuetext", /^50%/);
   await page.keyboard.press("Escape");
 
   await page.goto(first);   // the first one, as it was left
@@ -111,5 +111,5 @@ test("each animation keeps its own tab, timeline layers and GIF settings", async
   await expect(tab("Objects")).toHaveAttribute("aria-selected", "true");
   await expect(gradations).toHaveCount(1);
   await openGifSettings();
-  await expect(gifSize).toHaveAttribute("aria-valuetext", /^small/);
+  await expect(gifSize).toHaveAttribute("aria-valuetext", /^33%/);
 });

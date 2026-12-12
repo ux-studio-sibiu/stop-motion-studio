@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { SOUND_LIBRARY } from "./library";
 import { SHUTTER, notesLength } from "./sounds";
 
 describe("the shutter sound", () => {
+  it("is the sound library's Splat", () => {
+    const splat = SOUND_LIBRARY.find((sound) => sound.id === "cartoon/splat");
+    expect(splat && "notes" in splat ? splat.notes : null).toEqual(SHUTTER);
+  });
+
   it("is short (a fraction of a second) and audible, never loud", () => {
     expect(notesLength(SHUTTER)).toBeGreaterThan(0);
     expect(notesLength(SHUTTER)).toBeLessThan(0.3);

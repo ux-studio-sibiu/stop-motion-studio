@@ -2,9 +2,11 @@ import { ALL_FORMATS, BlobSource, canEncodeAudio, canEncodeVideo, Input } from "
 import { describe, expect, it } from "vitest";
 import { exportVideo, VIDEO_FORMATS, videoFormat } from "@/adapters/export/videoExport";
 import { videoFrames } from "@/core/export";
-import { createFrame, createSoundClip } from "@/core/model";
+import { centredZone, createFrame, createSoundClip } from "@/core/model";
 import { mixSounds } from "@/adapters/sound/sound";
-import { exportRect, type DrawableImage } from "@/core/render";
+import { zoneRect, type DrawableImage } from "@/core/render";
+
+const bandRect = (size: { width: number; height: number }, margin: number) => zoneRect(size, centredZone(size, margin));   // the safe zone as a band all round
 
 // The video pipeline in Chromium: the page draws, WebCodecs encodes, and the file is read back
 // with Mediabunny's own reader: its length, its size, and one frame per change.
@@ -22,7 +24,7 @@ function solid(colour: string): DrawableImage {
 function setup(holds: number[]) {
   const frames = holds.map((hold, i) => ({ ...createFrame("p", `image-${i}`), hold }));
   const scene = { width: 320, height: 180, frames };
-  const rect = exportRect(scene, 10);
+  const rect = bandRect(scene, 10);
   const images = new Map(frames.map((frame, i) => [frame.imageId, solid(i % 2 ? "#1d4ed8" : "#d62828")]));
   return { scene, rect, frames: videoFrames(frames, [], 8), loadImage: async (id: string) => images.get(id) };
 }

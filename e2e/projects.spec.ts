@@ -593,6 +593,18 @@ test.describe("demo animations", () => {
     await projects.card("Arlequin").getByRole("link", { name: "Open Arlequin" }).click();
     await expect(page).toHaveURL(/project=/);
     await expect(studio.pictures()).toHaveCount(20);
+    await expect(page.locator(".safe-zone")).toHaveCount(0);   // backed up with no safe zone: none
+  });
+
+  test("a backup from before the safe zone had four sides keeps its old band, as it exported then", async ({ projects, studio, page }) => {
+    await studio.withoutCamera();
+    await projects.open();
+    await expect(projects.card("Paper animation")).toBeVisible({ timeout: 20_000 });
+    await projects.card("Paper animation").getByRole("link", { name: "Open Paper animation" }).click();
+    await expect(page.locator(".safe-zone .edge.is-top")).toHaveAttribute("y1", "60");    // its 60 px band,
+    await expect(page.locator(".safe-zone .edge.is-left")).toHaveAttribute("x1", "107");  // the sides as large a share
+    await page.getByRole("button", { name: "Playback options" }).click();
+    await expect(page.getByText("Video size: 1066 × 600")).toBeVisible();
   });
 });
 
@@ -612,8 +624,10 @@ test.describe("on a narrower screen", () => {
       const settings = (await page.getByRole("button", { name: "Settings" }).boundingBox())!;
       const cards = await projects.cards().evaluateAll((items) => items.map((item) => item.getBoundingClientRect()).map(({ top, width, height }) => ({ top: Math.round(top), width: Math.round(width), height: Math.round(height) })));
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);   // nothing wider than the screen: no sideways scrolling
-      const buttons = await page.locator(".ctas > *").evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
-      expect(new Set(buttons).size).toBe(1);   // the three buttons side by side
+      const [newTop, loadTop, settingsTop] = await page.locator(".ctas button").evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+      expect(loadTop).toBe(settingsTop);   // the two small ones always together
+      if (size.width <= 480) expect(loadTop).toBeGreaterThan(newTop);   // a narrow phone: on a line of their own, under NEW
+      else expect(loadTop).toBe(newTop);   // otherwise all three side by side
       expect(cards[0].top).toBeGreaterThan(settings.y + settings.height);   // under the buttons, not over them
       expect(new Set(cards.map((card) => card.top)).size).toBeGreaterThan(1);   // in rows, one under another
       expect(new Set(cards.map((card) => card.width)).size).toBe(1);   // all the same size

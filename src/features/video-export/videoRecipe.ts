@@ -16,15 +16,15 @@ import type { ExportRecipe } from "@/studio/useExport";
 // What this browser can encode at the open animation's size (WebCodecs is asked; it can depend on
 // the size); null until it's known, or when it can make no video at all.
 export function useVideoFormat(): VideoFormat | null {
-  const width = useEditor((state) => state.project?.width ?? 1280);
-  const height = useEditor((state) => state.project?.height ?? 720);
-  const margin = useEditor((state) => state.project?.safeMargin);
+  // The video's size: what's inside the safe zone (any size and shape), asked again when it changes.
+  const width = useEditor((state) => (state.project ? projectExportRect(state.project).width : 1208));
+  const height = useEditor((state) => (state.project ? projectExportRect(state.project).height : 680));
   const [format, setFormat] = useState<VideoFormat | null>(null);
   useEffect(() => {
     let current = true;
-    void videoFormat(projectExportRect({ width, height, safeMargin: margin })).then((found) => { if (current) setFormat(found); });
+    void videoFormat({ width, height }).then((found) => { if (current) setFormat(found); });
     return () => { current = false; };
-  }, [width, height, margin]);
+  }, [width, height]);
   return format;
 }
 

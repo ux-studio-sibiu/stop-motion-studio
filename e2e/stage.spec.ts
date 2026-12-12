@@ -25,8 +25,8 @@ test("with the camera off, the stage shows the selected picture, drawn from the 
     return points.filter(([r, g, b]) => Math.max(r, g, b) > 80 && Math.max(r, g, b) - Math.min(r, g, b) > 40).length;
   })).toBeGreaterThanOrEqual(3);
 
-  // The safe zone: the edge band the video leaves out, veiled, with its dotted line.
-  await expect(page.locator(".safe-zone .edge")).toBeVisible();
+  // The safe zone: what the video leaves out, veiled, with a dotted line along each side.
+  await expect(page.locator(".safe-zone .edge")).toHaveCount(4);
 });
 
 test("on a phone, where there's no camera box, the stage keeps a small bar to turn the camera on", async ({ studio, page }) => {
@@ -176,28 +176,53 @@ test("a new animation always opens on the Camera tab, whichever tab was open las
   await expect(cameraTab).toHaveAttribute("aria-selected", "true");
 });
 
-test("the safe zone can be set from 0 to 60 px; it's saved with the animation and undoable", async ({ studio, page }) => {
+test("the safe zone's lines move one at a time, dragged with Shift held: any video size; saved with the animation and undoable", async ({ studio, page }) => {
   await studio.withoutCamera();
   await studio.open();
   await studio.seedPictures(1);
-  const edge = page.locator(".safe-zone .edge");
-  await expect(edge).toHaveAttribute("y", "20");   // the default, top and bottom
-  await expect(edge).toHaveAttribute("x", "36");   // the sides as large a share: the picture's shape (16:9)
+  const line = (side: string) => page.locator(`.safe-zone .edge.is-${side}`);
+  await expect(line("top")).toHaveAttribute("y1", "20");   // the default: 20 px top and bottom,
+  await expect(line("left")).toHaveAttribute("x1", "36");  // the sides as large a share (1208 × 680)
+  await expect(line("top")).toHaveAttribute("x2", "1280");  // each line right across the picture
+  await expect(line("left")).toHaveAttribute("y2", "720");
+  const handle = (side: string) => page.getByRole("separator", { name: `${side} line of the safe zone` });
+  await expect(handle("Top")).toHaveCount(0);   // no handles without Shift
 
-  await page.getByRole("button", { name: "Playback options" }).click();   // with speed and loop (moved from see-through in step 22)
-  const slider = page.getByRole("slider", { name: "Safe zone" });
-  await slider.fill("45");
-  await expect(edge).toHaveAttribute("y", "45");   // the stage follows while dragging
-  await slider.press("ArrowRight");                // a key press saves, like letting go
-  await expect(edge).toHaveAttribute("y", "50");
+  // With Shift held, each line has a move arrow; dragging the top one moves it, the size shows meanwhile.
+  const stage = (await page.locator(".stage-view").boundingBox())!;
+  const at = (x: number, y: number) => ({ x: stage.x + (x / 1280) * stage.width, y: stage.y + (y / 720) * stage.height });
+  await page.keyboard.down("Shift");
+  for (const side of ["Top", "Right", "Bottom", "Left"]) await expect(handle(side)).toBeVisible();
+  const grab = (await handle("Top").locator(".arrow").boundingBox())!;
+  await page.mouse.move(grab.x + grab.width / 2, grab.y + grab.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grab.x + grab.width / 2, at(0, 100).y, { steps: 4 });
+  await expect(line("top")).toHaveAttribute("y1", "100");   // the stage follows while dragging
+  await expect(page.locator(".safe-zone-size")).toHaveText("1208 × 600");
+  await page.mouse.up();
   await expect(page.getByRole("button", { name: "Undo" })).toHaveAttribute("title", "Undo: Change safe zone");
 
-  await page.reload();   // saved with the animation
-  await expect(page.locator(".safe-zone .edge")).toHaveAttribute("y", "50");
+  // The left one dragged past the picture's edge: that side cuts nothing.
+  const left = (await handle("Left").boundingBox())!;
+  await page.mouse.move(left.x + left.width / 2, left.y + left.height / 3);
+  await page.mouse.down();
+  await page.mouse.move(stage.x - 40, left.y + left.height / 3, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await expect(handle("Top")).toHaveCount(0);   // Shift let go: the handles go
+  await expect(line("left")).toHaveCount(0);    // a side that cuts nothing has no line
+  await expect(line("top")).toHaveAttribute("y1", "100");
   await page.getByRole("button", { name: "Playback options" }).click();
-  await page.getByRole("slider", { name: "Safe zone" }).fill("0");
-  await page.getByRole("slider", { name: "Safe zone" }).press("Tab");   // leaving the slider saves too
-  await expect(page.locator(".safe-zone")).toHaveCount(0);              // 0: the whole picture is filmed
+  await expect(page.getByText("Video size: 1244 × 600")).toBeVisible();   // what's inside the lines, any shape
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Undo" }).click();   // undo: the left line back
+  await expect(line("left")).toHaveAttribute("x1", "36");
+  await expect(line("top")).toHaveAttribute("y1", "100");
+
+  await page.reload();   // saved with the animation, as it was left
+  await expect(line("top")).toHaveAttribute("y1", "100");
+  await expect(line("left")).toHaveAttribute("x1", "36");
 });
 
 // The Help window (instead of roadmap step 30): how to make an animation, and every shortcut.

@@ -3,10 +3,11 @@
 import { useRef, type PointerEvent } from "react";
 import { addStroke, eraseStrokes, pencilWidth, simplifyStroke, type Element, type Point } from "@/core/model";
 import { drawStroke } from "@/core/render";
-import { editorStore, useEditor } from "@/store/useEditor";
+import { editorStore } from "@/store/useEditor";
 import { commitObjects, previewObjects, type SaveObjects } from "@/studio/pictureObjects";
 import { useDrawFrame, useDrawSettings, withDrawing } from "./drawSettings";
 import { frameRunner, toProjectPoint, type FrameRunner } from "@/studio/stagePointer";
+import { useProjectSize } from "@/studio/useProjectSize";
 
 type Gesture = { pointerId: number; points: Point[]; base: Element | undefined; redraw: FrameRunner };
 
@@ -20,8 +21,7 @@ type Gesture = { pointerId: number; points: Point[]; base: Element | undefined; 
 export function DrawLayer({ save }: { save: SaveObjects }) {
   const { frame, drawing } = useDrawFrame();
   const { tool, colour, width } = useDrawSettings();
-  const projectWidth = useEditor((state) => state.project?.width ?? 1280);
-  const projectHeight = useEditor((state) => state.project?.height ?? 720);
+  const { width: projectWidth, height: projectHeight } = useProjectSize();
   const canvas = useRef<HTMLCanvasElement>(null);
   const gesture = useRef<Gesture | null>(null);
   if (!frame) return null;

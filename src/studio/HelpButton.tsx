@@ -83,6 +83,10 @@ export function HelpButton() {
             <Key keys={["Enter"]}>Pick it (and hear a sound)</Key>
           </Keys>
 
+          <Keys title="The stage">
+            <Key keys={["Shift", "drag"]}>Move a dotted line of the safe zone: what the video and the GIF leave out on that side (dragged past the edge: nothing)</Key>
+          </Keys>
+
           <Keys title="Picture tab, on the stage">
             <Key keys={["← ↑ → ↓"]}>Nudge the picture (with Shift: 10 times as far)</Key>
             <Key keys={["+"]} or={["−"]}>Make it bigger or smaller</Key>

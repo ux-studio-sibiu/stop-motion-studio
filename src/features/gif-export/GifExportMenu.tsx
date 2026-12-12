@@ -2,33 +2,34 @@
 
 import { Download, Settings, X } from "lucide-react";
 import { exportGif } from "@/adapters/export/gifExport";
-import { BIG_GIF_BYTES, GIF_ENCODING, GIF_QUALITIES, GIF_SIZES, gifFileName, gifFrames, gifSize, type GifQuality, type GifSize } from "@/core/export";
+import { BIG_GIF_BYTES, DEFAULT_GIF_SIZE, GIF_ENCODING, GIF_QUALITIES, GIF_SIZES, gifFileName, gifFrames, gifSize, type GifQuality, type GifSize } from "@/core/export";
 import { projectExportRect } from "@/core/render";
 import { useEditor } from "@/store/useEditor";
 import { bitmaps } from "@/studio/media";
 import { remembered, useRememberedState } from "@/studio/remembered";
 import { useDropdown } from "@/studio/useDropdown";
 import { useExport } from "@/studio/useExport";
+import { useProjectSize } from "@/studio/useProjectSize";
 import "./_gif-export.scss";
 
 // Save as GIF (step 25), in the toolbar: the button makes the GIF and downloads it; the arrow
-// beside it opens its options (remembered): the size, a slider of three steps (small, medium, or full
-// size: the safe zone's part as it is), and the quality, another (GIF_ENCODING: lower squeezes harder).
+// beside it opens its options (remembered): the size, a slider of four steps (33, 50, 75 or 100% of
+// the video's size, what's inside the safe zone), and the quality, another (GIF_ENCODING: lower squeezes harder).
 // While it's made the button shows how far it got, and a cross stops it (useExport). The GIF is
 // what's inside the dotted line on the stage (the safe zone), every picture as long as it's held,
 // with its objects and the overlays showing then, looping. A big file (over 20 MB) is still saved;
-// a note says so, and that Small makes a lighter one.
+// a note says so, and that a smaller size makes a lighter one.
 
-const SIZE_NAMES: Record<GifSize, string> = { small: "Small", medium: "Medium", full: "Full size" };
 const QUALITY_NAMES: Record<GifQuality, string> = { low: "low, smallest file", medium: "medium", high: "high, biggest file" };
 
 export function GifExportMenu() {
   const hasPictures = useEditor((state) => (state.project?.frameIds.length ?? 0) > 0);
-  // How wide each size is for this animation (full depends on its size and safe zone).
+  // The video's size (inside the safe zone), which the GIF's is a share of.
   const project = useEditor((state) => state.project);
-  const exported = projectExportRect(project ?? { width: 1280, height: 720 });
+  const projectSize = useProjectSize();
+  const exported = projectExportRect(project ?? projectSize);
   const projectId = project?.id;   // the settings are this animation's own (none on the design page)
-  const [size, setSize] = useRememberedState<GifSize>(projectId ? remembered.gifSize(projectId) : null, "medium");
+  const [size, setSize] = useRememberedState<GifSize>(projectId ? remembered.gifSize(projectId) : null, DEFAULT_GIF_SIZE);
   const [quality, setQuality] = useRememberedState<GifQuality>(projectId ? remembered.gifQuality(projectId) : null, "medium");
   const { open, toggle, ref } = useDropdown();
   const { run, progress, busy, note, stop } = useExport();
@@ -49,15 +50,16 @@ export function GifExportMenu() {
       });
     },
     name: (project) => gifFileName(project.name),
-    saved: (blob, name) => (blob.size > BIG_GIF_BYTES ? { text: `Saved ${name}. It's big (${Math.round(blob.size / (1024 * 1024))} MB): Small makes a lighter one.`, problem: true } : { text: `Saved ${name}`, problem: false }),
-    failed: "The GIF couldn't be made. Try again, or try Small.",
+    saved: (blob, name) => (blob.size > BIG_GIF_BYTES ? { text: `Saved ${name}. It's big (${Math.round(blob.size / (1024 * 1024))} MB): a smaller size makes a lighter one.`, problem: true } : { text: `Saved ${name}`, problem: false }),
+    failed: "The GIF couldn't be made. Try again, or try a smaller size.",
   });
 
-  const sizeText = `${SIZE_NAMES[size].toLowerCase()}, ${gifSize(exported, size).width} px wide`;
+  const pictures = gifSize(exported, size);
+  const sizeText = `${size}%, ${pictures.width} × ${pictures.height}`;
   const percent = Math.round((progress ?? 0) * 100);
   return (
     <div ref={ref} className="nsc-gif-export export-menu option-menu opens-below">
-      <button type="button" className="icon-button toggle" aria-label={busy ? `Saving GIF, ${percent}%` : "Save as GIF"} title={hasPictures ? `Save the animation as a GIF (${SIZE_NAMES[size].toLowerCase()})` : "Take a picture first"} disabled={!hasPictures || busy} aria-busy={busy} onClick={() => void save()}>
+      <button type="button" className="icon-button toggle" aria-label={busy ? `Saving GIF, ${percent}%` : "Save as GIF"} title={hasPictures ? `Save the animation as a GIF (${sizeText})` : "Take a picture first"} disabled={!hasPictures || busy} aria-busy={busy} onClick={() => void save()}>
         <Download size={24} />
         <span className="desktop-only">{busy ? `Saving ${percent}%` : "Save as GIF"}</span>
         {busy && <span className="progress" style={{ width: `${percent}%` }} aria-hidden="true" />}

@@ -109,6 +109,21 @@ describe("readManifest", () => {
     expect(problem({ ...manifest, frames: Array(ARCHIVE_LIMITS.pictures + 1).fill(manifest.frames[0]) })).toBe("too-big");
   });
 
+  it("brings back the safe zone's four sides, kept in range; a backup from before them keeps its old band", () => {
+    const { project, frames, images } = animation();
+    const zone = { top: 0.1, right: 0.2, bottom: 0, left: 0.05 };
+    expect(restore(archiveManifest({ ...project, safeZone: zone }, frames, images)).project.safeZone).toEqual(zone);
+    const manifest = archiveManifest(project, frames, images) as unknown as { project: Record<string, unknown> };
+    manifest.project = { ...manifest.project, safeZone: { top: -1, right: "x", bottom: 2, left: 0.3 } };
+    expect(restore(manifest as never).project.safeZone).toEqual({ top: 0, right: 0, bottom: 0.9, left: 0.3 });
+    expect(restore(archiveManifest(project, frames, images)).project).not.toHaveProperty("safeZone");   // an old one: its safeMargin is read (safeZoneOf)
+  });
+
+  it("brings back an upright animation upright", () => {
+    const { project, frames, images } = animation();
+    expect(restore(archiveManifest({ ...project, width: 720, height: 1280 }, frames, images)).project).toMatchObject({ width: 720, height: 1280 });
+  });
+
   it("keeps every value in range, and leaves out kinds of object it doesn't know", () => {
     const { project, frames, images } = animation();
     const manifest = archiveManifest(project, frames, images) as unknown as Record<string, unknown> & { project: Record<string, unknown>; frames: Record<string, unknown>[] };

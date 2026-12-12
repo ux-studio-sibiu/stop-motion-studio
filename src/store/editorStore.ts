@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import { clampAdjust, clampHold, clampSafeMargin, cloneElements, cloneOverlays, copyOf, frameIndexAt, overlaysOf, safeMargin, soundsOf, sameAdjust, sameElements, sameFrame, sameOverlays, sameTransform, type Element, type Frame, type Overlay, type Project } from "@/core/model";
+import { clampAdjust, clampHold, clampSafeZone, cloneElements, cloneOverlays, copyOf, frameIndexAt, overlaysOf, safeZoneOf, soundsOf, sameAdjust, sameElements, sameFrame, sameOverlays, sameSafeZone, sameTransform, type Element, type Frame, type Overlay, type Project, type SafeZone } from "@/core/model";
 
 // Live editor state (PLAN.md §1): what the studio is showing and doing right now.
 // Metadata only: never Blobs, MediaStreams or DOM nodes. Photos live in the image cache
@@ -85,10 +85,10 @@ export type UiSlice = {
   // See-through: the picture(s) before the next shot drawn faintly over the live camera.
   onionSkin: OnionSkin;
   setOnionSkin: (changes: Partial<OnionSkin>) => void;
-  // The safe zone while its slider is being dragged (the stage shows it); null otherwise. It goes
-  // once the saved project has that margin (syncProject), or is cleared.
-  safeMarginPreview: number | null;
-  previewSafeMargin: (margin: number | null) => void;
+  // The safe zone while one of its lines is being dragged on the stage (the stage shows it); null
+  // otherwise. It goes once the saved project has that zone (syncProject), or is cleared.
+  safeZonePreview: SafeZone | null;
+  previewSafeZone: (zone: SafeZone | null) => void;
   // The side panel's open tab (its id). It also says which tools the stage shows: a tab's stage
   // tools (moving a picture for "picture") only work while it's open. null: the first tab.
   panelTab: string | null;
@@ -137,7 +137,7 @@ export function createEditorStore() {
     onionSkin: DEFAULT_ONION_SKIN,
     panelTab: null,
     clipboard: null,
-    safeMarginPreview: null,
+    safeZonePreview: null,
     storageNotice: null,
 
     loadProject: (project, frames) => set({ ...EMPTY, project, frames: byId(frames) }),
@@ -151,10 +151,10 @@ export function createEditorStore() {
       const transformPreview = unsaved("transform", state.transformPreview, next);
       const adjustPreview = unsaved("adjust", state.adjustPreview, next);
       const elementsPreview = unsaved("elements", state.elementsPreview, next);
-      const safeMarginPreview = state.safeMarginPreview !== null && safeMargin(project) !== state.safeMarginPreview ? state.safeMarginPreview : null;
+      const safeZonePreview = state.safeZonePreview && !sameSafeZone(safeZoneOf(project), state.safeZonePreview) ? state.safeZonePreview : null;
       const overlaysPreview = state.overlaysPreview && !sameOverlays(overlaysOf(project), state.overlaysPreview) ? state.overlaysPreview : null;
       const pickedSound = state.pickedSound && soundsOf(project).some((clip) => clip.id === state.pickedSound) ? state.pickedSound : null;
-      set({ project, frames: next, selection: state.selection.filter((id) => id in next), holdPreview, transformPreview, adjustPreview, elementsPreview, safeMarginPreview, overlaysPreview, pickedSound });
+      set({ project, frames: next, selection: state.selection.filter((id) => id in next), holdPreview, transformPreview, adjustPreview, elementsPreview, safeZonePreview, overlaysPreview, pickedSound });
     },
 
     unloadProject: () => set(EMPTY),
@@ -198,7 +198,7 @@ export function createEditorStore() {
     setStorageNotice: (notice) => { if (!(notice === "almost-full" && get().storageNotice === "full")) set({ storageNotice: notice }); },
 
 
-    previewSafeMargin: (margin) => set({ safeMarginPreview: margin === null ? null : clampSafeMargin(margin) }),
+    previewSafeZone: (zone) => set({ safeZonePreview: zone === null ? null : clampSafeZone(zone) }),
 
     setTimelineZoom: (pxPerSecond) => set({ timelineZoom: Math.min(MAX_TIMELINE_ZOOM, Math.max(MIN_TIMELINE_ZOOM, pxPerSecond)) }),
 

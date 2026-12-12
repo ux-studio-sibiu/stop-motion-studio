@@ -5,18 +5,23 @@
 // and the capture view for phones and tablets (.nsc-capture-view) include them under their own
 // root, so neither's other rules reach the other. Mixins only: nothing here is output by itself.
 
-// The stage: the 16:9 frame, the live camera, the picture drawn on it, the safe zone, the camera's
+// The stage: the animation's frame, the live camera, the picture drawn on it, the safe zone, the camera's
 // message, the capture flash (the flash's keyframes are in _stage.scss).
 @mixin stage {
-  // The stage keeps the project's 16:9 frame centred in whatever space the grid gives it: a sheet of
-  // white paper (the frame's border) on a piece of cardboard (::before, behind it), square, the
-  // paper reaching over the inner part of the cardboard's edge as on the other pieces. --stage-width:
-  // the frame's inside, worked out once for both, leaving room for the paper and the cardboard.
+  // The stage keeps the animation's frame (its shape: --shape-w by --shape-h, useStageShape; 16 by 9
+  // when not set) centred in whatever space the grid gives it: a sheet of white paper (the frame's
+  // border) on a piece of cardboard (::before, behind it), square, the paper reaching over the inner
+  // part of the cardboard's edge as on the other pieces. --stage-width and --stage-height: the
+  // frame's inside, worked out once for both, a whole number of --stage-unit (1 px or more) on each
+  // side so both are whole pixels, leaving room for the paper and the cardboard.
   .stage {
     --frame-border: 8px;   // the white paper round the picture: thicker than the other lines, the stage is the main thing
     --stage-edge: 10px;    // the cardboard's edge
     --stage-margin: calc(var(--stage-edge) * 0.6);   // the cardboard showing past the paper
-    --stage-width: round(down, min(100cqw, 100cqh * 16 / 9) - 2 * (var(--frame-border) + var(--stage-margin)), 16px);   // ×16, so the height (×9/16) is whole too
+    --stage-round: calc(2 * (var(--frame-border) + var(--stage-margin)));   // the paper and cardboard round the frame
+    --stage-unit: round(down, min((100cqw - var(--stage-round)) / var(--shape-w, 16), (100cqh - var(--stage-round)) / var(--shape-h, 9)), 1px);
+    --stage-width: calc(var(--stage-unit) * var(--shape-w, 16));
+    --stage-height: calc(var(--stage-unit) * var(--shape-h, 9));
 
     grid-area: stage;
     display: grid;
@@ -30,13 +35,13 @@
       grid-area: 1 / 1;
       box-sizing: border-box;
       width: calc(var(--stage-width) + 2 * (var(--frame-border) + var(--stage-margin)));
-      height: calc(var(--stage-width) * 9 / 16 + 2 * (var(--frame-border) + var(--stage-margin)));
+      height: calc(var(--stage-height) + 2 * (var(--frame-border) + var(--stage-margin)));
       pointer-events: none;
     }
   }
 
-  // The 16:9 is the inside (content-box, no padding), in whole pixels, so the camera and pictures
-  // (inset 0) fill it exactly: with the border inside the 16:9 or a fractional size, a picture
+  // The shape is the inside (content-box, no padding), in whole pixels, so the camera and pictures
+  // (inset 0) fill it exactly: with the border inside the shape or a fractional size, a picture
   // fitted without stretching leaves a 1-2 px sliver where the dark background shows.
   .stage-frame {
     position: relative;
@@ -45,7 +50,7 @@
     place-items: center;
     box-sizing: content-box;
     width: var(--stage-width);
-    aspect-ratio: 16 / 9;
+    height: var(--stage-height);
     padding: 0;
     overflow: hidden;
     background: var(--color-stage);
@@ -61,7 +66,7 @@
     inset: 0;
   }
 
-  // Cover-fit, like the capture in step 05: a 4:3 webcam is cropped to the 16:9 frame,
+  // Cover-fit, like the capture in step 05: a 4:3 webcam is cropped to the animation's frame,
   // so the preview shows exactly what a picture will contain.
   .camera-video {
     position: absolute;
@@ -82,7 +87,8 @@
     &.is-empty { @include checkerboard(16px); }   // an empty picture: see-through
   }
 
-  // The safe zone: the band the video leaves out, veiled, and a dotted line at the video's edge.
+  // The safe zone: what the video leaves out, veiled, and a dotted line along each side that cuts,
+  // right across the picture.
   .safe-zone {
     position: absolute;
     inset: 0;
@@ -90,7 +96,7 @@
     height: 100%;
     pointer-events: none;
 
-    .veil { fill: rgb(0 0 0 / 0.45); }
+    .veil { fill: rgb(0 0 0 / 0.7); }   // what the video leaves out, clearly darker
 
     .edge {
       fill: none;
@@ -100,6 +106,60 @@
       stroke-linecap: round;
       vector-effect: non-scaling-stroke;
     }
+  }
+
+  // Its lines' handles (the full studio, while Shift is held, SafeZone): over everything on the stage,
+  // each a strip along its line to grab, with a move arrow in its middle; the video's size in the
+  // middle of what's inside. Only the strips take the pointer.
+  .safe-zone-handles {
+    position: absolute;
+    inset: 0;
+    z-index: 40;   // over the stage's tools (an object's handles: 30)
+    pointer-events: none;
+  }
+
+  .safe-zone-handle {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    pointer-events: auto;
+    touch-action: none;
+
+    &.is-top,
+    &.is-bottom { left: 0; right: 0; height: 18px; translate: 0 -50%; cursor: ns-resize; }
+
+    &.is-left,
+    &.is-right { top: 0; bottom: 0; width: 18px; translate: -50% 0; cursor: ew-resize; }
+
+    // Centred on the line (top 50% of the strip, or left 50%), level with the middle of what's inside
+    // (SafeZone sets the other).
+    .arrow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      translate: -50% -50%;
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border: 2px solid var(--color-border);
+      border-radius: 50%;
+      background: var(--cardboard-paper);
+      color: #1f2433;
+    }
+  }
+
+  .safe-zone-size {
+    position: absolute;
+    translate: -50% -50%;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-small);
+    background: var(--color-scrim);
+    color: var(--color-on-strong);
+    font-size: var(--text-label);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .camera-message {

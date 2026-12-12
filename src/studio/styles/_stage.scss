@@ -1,7 +1,7 @@
 @use "@/styles/breakpoints" as *;
 @use "./pieces";
 
-// The stage: the 16:9 frame, the live camera, the picture drawn on it, see-through, the capture flash.
+// The stage: the animation's frame (wide or upright), the live camera, the picture drawn on it, see-through, the capture flash.
 .nsc-studio {
   @include pieces.stage;
 

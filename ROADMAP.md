@@ -609,13 +609,15 @@ styles. Removing the folder and its route removes the page, and nothing else cha
 
 ## Part 9 - Export and import
 
-**All exports (GIF and video) crop to the safe zone:** `exportRect(project, safeMargin(project))` in
-`core/render/safeZone.ts` (each animation's own margin, 0-60 project px, 20 by default, set from the
-playback options; even width and height). The margin comes off the short sides and as large a
-share off the long ones, so the file keeps the picture's shape (1208 × 680 of 1280 × 720, step 25).
-The stage shows that band veiled with a dotted line (added after step 18), so what's inside the line
-is exactly what the file contains. Test it: a pixel test that the exported frame's corners come from
-inside the band.
+**All exports (GIF and video) crop to the safe zone:** `projectExportRect(project)` in
+`core/render/safeZone.ts`: what's inside its four sides (`SafeZone`, a share of the picture each,
+`safeZoneOf`), any size and shape, the width and height even. *Changed later:* the four lines are
+dragged one at a time on the stage with Shift held (a line past the picture's edge cuts nothing
+there), instead of one 0-60 px slider; the GIF is 33, 50, 75 or 100% of that size. Animations made
+before keep their old band (`safeMargin`, 20 px by default, the picture's shape kept: 1208 × 680
+of 1280 × 720), read as four sides, so they export as before (step 25's page). The stage shows what's
+left out veiled, with a dotted line along each side, so what's inside the lines is exactly what the
+file contains. Test it: a pixel test that the exported frame's corners come from inside the lines.
 
 ### 25 · GIF export
 - **Builds:** `features/gif-export`: renders each tick range with the shared `renderAt` onto an
@@ -837,6 +839,9 @@ inside the band.
   a browser test plays and mixes a recording.
 
 ### 34 · The capture view for phones and tablets *(added)*
+- *Changed later:* held upright, an animation with no pictures is upright (720 × 1280), so the
+  camera fills the screen; from the first picture it keeps its shape. The stage, thumbnails and cards
+  follow each animation's shape (step 34's page).
 - **Builds:** `/studio` shows a second screen, made for taking pictures with a finger, on touch
   screens narrower than 1300 px (`useViewChoice`; `?view=capture` or `?view=studio` picks one by
   hand, and stays picked when a new animation is made). On the studio's graph paper:

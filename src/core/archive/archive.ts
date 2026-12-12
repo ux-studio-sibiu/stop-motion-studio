@@ -1,5 +1,5 @@
 import {
-  bubbleProps, clampAdjust, clampFps, clampHold, clampSafeMargin, cleanName, cleanOverlay, cleanSoundClip, DRAWING, drawingProps, MAX_HEIGHT, MAX_WIDTH, newId,
+  bubbleProps, clampAdjust, clampFps, clampHold, clampSafeMargin, clampSafeZone, cleanName, cleanOverlay, cleanSoundClip, DRAWING, drawingProps, MAX_HEIGHT, MAX_WIDTH, newId, projectSize,
   normaliseAngle, SCHEMA_VERSION, SHAPE, shapeProps, SPEECH_BUBBLE, TEXT, textProps,
   type Element, type ElementBox, type Frame, type Overlay, type Project, type SoundClip, type Transform,
 } from "../model";
@@ -39,7 +39,7 @@ export type ArchiveManifest = {
   format: typeof ARCHIVE_FORMAT;
   version: number;
   schemaVersion: number;    // the storage schema it was made from, for the record
-  project: Pick<Project, "name" | "width" | "height" | "fps" | "safeMargin" | "createdAt" | "updatedAt"> & { overlays: Overlay[]; sounds?: SoundClip[] };
+  project: Pick<Project, "name" | "width" | "height" | "fps" | "safeZone" | "safeMargin" | "createdAt" | "updatedAt"> & { overlays: Overlay[]; sounds?: SoundClip[] };
   frames: ArchiveFrame[];   // in animation order
   images: ArchiveImage[];
   recordings?: ArchiveRecording[];   // none before step 33
@@ -60,7 +60,7 @@ export function archiveManifest(project: Project, frames: readonly Frame[], imag
     format: ARCHIVE_FORMAT,
     version: ARCHIVE_VERSION,
     schemaVersion: project.schemaVersion,
-    project: { name: project.name, width: project.width, height: project.height, fps: project.fps, safeMargin: project.safeMargin, overlays: project.overlays ?? [], sounds: project.sounds ?? [], createdAt: project.createdAt, updatedAt: project.updatedAt },
+    project: { name: project.name, width: project.width, height: project.height, fps: project.fps, ...(project.safeZone ? { safeZone: project.safeZone } : {}), safeMargin: project.safeMargin, overlays: project.overlays ?? [], sounds: project.sounds ?? [], createdAt: project.createdAt, updatedAt: project.updatedAt },
     frames: ordered.map((frame) => ({ image: frame.imageId, hold: frame.hold, transform: frame.transform, adjust: frame.adjust, elements: frame.elements ?? [], ...(frame.empty ? { empty: true } : {}) })),
     images: images.filter((image) => used.has(image.id)).map(({ id, width, height, thumb }) => ({ id, file: imageFile(id), width, height, ...(thumb ? { thumb: thumbFile(id) } : {}) })),
     ...(recordings.length ? { recordings: recordings.map(({ id, name, seconds, type }) => ({ id, file: recordingFile(id), name, seconds, type })) } : {}),
@@ -159,9 +159,10 @@ export function readManifest(raw: unknown, { files, now = Date.now(), makeId = n
     id,
     schemaVersion: SCHEMA_VERSION,
     name: cleanName(typeof stored.name === "string" ? stored.name : ""),
-    width: evenSize(stored.width, MAX_WIDTH),
-    height: evenSize(stored.height, MAX_HEIGHT),
+    ...projectSize(number(stored.width, NaN), number(stored.height, NaN)),
     fps: clampFps(number(stored.fps, NaN)),
+    // The safe zone's four sides; a backup from before them has its old band (safeMargin) instead.
+    ...(stored.safeZone && typeof stored.safeZone === "object" ? { safeZone: clampSafeZone(stored.safeZone) } : {}),
     ...(stored.safeMargin === undefined ? {} : { safeMargin: clampSafeMargin(number(stored.safeMargin, NaN)) }),
     frameIds: restoredFrames.map((frame) => frame.id),
     overlays,
@@ -218,7 +219,3 @@ const number = (value: unknown, fallback: number) => (typeof value === "number" 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const list = (value: unknown, max: number): unknown[] => (Array.isArray(value) ? value.slice(0, max) : []);
 const size = (value: unknown, max: number) => Math.round(clamp(number(value, 1), 1, max));
-function evenSize(value: unknown, max: number): number {
-  const whole = Math.round(clamp(number(value, max), 2, max));
-  return whole - (whole % 2);
-}

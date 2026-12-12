@@ -29,7 +29,7 @@ export async function videoFormat(size: { width: number; height: number }): Prom
 
 export type VideoExportOptions = {
   scene: Scene;                 // the whole animation, at the project's size
-  rect: Rect;                   // the part that goes in the file (exportRect), its size even
+  rect: Rect;                   // the part that goes in the file (projectExportRect), its size even
   frames: readonly VideoFrame[];   // what becomes the video's frames (videoFrames)
   format: VideoFormat;          // from videoFormat
   loadImage: (imageId: string) => Promise<DrawableImage | undefined>;

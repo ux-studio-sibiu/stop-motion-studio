@@ -3,9 +3,9 @@
 import { memo, useCallback, useRef } from "react";
 import type { Element, Frame } from "@/core/model";
 import { adjustFilter, drawElements, transformCss } from "@/core/render";
-import { useEditor } from "@/store/useEditor";
 import { thumbs } from "../media";
 import { useCanvasDraw } from "../useCanvasDraw";
+import { useProjectSize } from "@/studio/useProjectSize";
 
 const OBJECTS_WIDTH = 320;   // px of the objects' canvas: twice the thumbnail photo, so lines stay crisp
 
@@ -31,8 +31,7 @@ export function Thumb({ frame }: { frame: Pick<Frame, "imageId" | "transform" | 
 // Only redrawn when this picture's objects change (memo), so dragging a bubble on the stage
 // redraws one thumbnail, not the whole timeline's.
 const ThumbObjects = memo(function ThumbObjects({ elements }: { elements: readonly Element[] }) {
-  const width = useEditor((state) => state.project?.width ?? 1280);
-  const height = useEditor((state) => state.project?.height ?? 720);
+  const { width, height } = useProjectSize();
   const canvas = useRef<HTMLCanvasElement>(null);
   const scale = OBJECTS_WIDTH / width;
   const draw = useCallback((ctx: CanvasRenderingContext2D) => {

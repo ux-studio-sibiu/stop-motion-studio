@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { appRepository } from "@/adapters/storage/appRepository";
-import { drawExportFrame } from "@/core/export/frame";
+import { drawExportFrame, exportCanvases, exportSize } from "@/core/export/frame";
 import { frameIndexAt, overlaysOf, totalTicks, type Frame, type Project } from "@/core/model";
 import { readClock, startClock } from "@/core/playback/clock";
 import { projectExportRect, type DrawableImage } from "@/core/render";
@@ -50,13 +50,11 @@ export function useCardPreview(project: Project) {
       if (frames.length < 2 || total < 2) return;   // one picture: the still cover already shows it
 
       const rect = projectExportRect(loaded.project);
-      element.width = Math.min(COVER_WIDTH, rect.width);
-      element.height = Math.max(1, Math.round((element.width * rect.height) / rect.width));
-      const out = element.getContext("2d");
-      const full = new OffscreenCanvas(loaded.project.width, loaded.project.height).getContext("2d");
-      const crop = new OffscreenCanvas(rect.width, rect.height).getContext("2d");
-      if (!out || !full || !crop) return;
+      Object.assign(element, exportSize(rect, COVER_WIDTH));
       const scene = { width: loaded.project.width, height: loaded.project.height, frames, overlays: overlaysOf(loaded.project) };
+      const out = element.getContext("2d");
+      const canvases = out && exportCanvases(scene, rect, out);
+      if (!canvases) return;
       const images = (imageId: string) => opened.get(imageId) as DrawableImage | undefined;
 
       // Open the pictures in order, in the background; playing starts once the first is ready.
@@ -82,7 +80,7 @@ export function useCardPreview(project: Project) {
         const { tick } = readClock(clock, now);
         // A picture not opened yet: keep the one before on screen until it is.
         if (tick !== shown && opened.has(frames[frameIndexAt(frames, tick)]?.imageId ?? "")) {
-          drawExportFrame({ full, crop, out }, scene, images, tick, rect);
+          drawExportFrame(canvases, scene, images, tick, rect);
           shown = tick;
         }
         request = requestAnimationFrame(step);

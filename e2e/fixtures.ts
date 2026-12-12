@@ -209,6 +209,24 @@ export class Studio {
     await this.page.mouse.up();
   }
 
+  // Moves one of the safe zone's lines the way a child does: Shift held, its move arrow dragged to
+  // `at`, in project px from the picture's left or top edge (the animation's own size, wide or
+  // upright: the safe zone drawing's viewBox), then Shift let go.
+  async moveSafeZoneLine(side: "Top" | "Right" | "Bottom" | "Left", at: number): Promise<void> {
+    const stage = (await this.page.locator(".safe-zone-handles").boundingBox())!;
+    await this.page.keyboard.down("Shift");   // the lines all show now, even a side that cuts nothing
+    const [, , width, height] = (await this.page.locator("svg.safe-zone").getAttribute("viewBox"))!.split(" ").map(Number);
+    const arrow = (await this.page.getByRole("separator", { name: `${side} line of the safe zone` }).locator(".arrow").boundingBox())!;
+    const from = { x: arrow.x + arrow.width / 2, y: arrow.y + arrow.height / 2 };
+    const across = side === "Top" || side === "Bottom";
+    const to = across ? { x: from.x, y: stage.y + (at / height) * stage.height } : { x: stage.x + (at / width) * stage.width, y: from.y };
+    await this.page.mouse.move(from.x, from.y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(to.x, to.y, { steps: 4 });
+    await this.page.mouse.up();
+    await this.page.keyboard.up("Shift");
+  }
+
   // Resolves when the picture's thumbnail photo is a real, loaded JPEG.
   async thumbnailOf(number: number): Promise<{ type: string; size: number }> {
     return this.thumbPhoto(number).evaluate(async (element) => {

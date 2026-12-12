@@ -140,8 +140,10 @@ export function ProjectsPage() {
             {/* Side by side, below the title: a new animation (green, the main one), one loaded from a backup file, and the settings (icons only; their names in a tooltip and for screen readers). */}
             <div className="ctas">
               <button type="button" className="icon-button is-go new-button" style={buttonStyle(0)} aria-label="New animation" onClick={startNew} disabled={creating}><Plus size={42} strokeWidth={3.5} />NEW</button>
-              <button type="button" className="icon-button" style={buttonStyle(1)} aria-label={restoring ? "Loading the backup…" : "Load project"} title="Open .zip project" onClick={() => picker.current?.click()} disabled={restoring} aria-busy={restoring}><ArchiveRestore size={36} /></button>
-              <button type="button" className="icon-button" style={buttonStyle(2)} aria-label="Settings" title="Settings: storage on this device" onClick={() => setSettingsOpen(true)}><Settings size={36} /></button>
+              <div className="cta-pair">
+                <button type="button" className="icon-button" style={buttonStyle(1)} aria-label={restoring ? "Loading the backup…" : "Load project"} title="Open .zip project" onClick={() => picker.current?.click()} disabled={restoring} aria-busy={restoring}><ArchiveRestore size={36} /></button>
+                <button type="button" className="icon-button" style={buttonStyle(2)} aria-label="Settings" title="Settings: storage on this device" onClick={() => setSettingsOpen(true)}><Settings size={36} /></button>
+              </div>
             </div>
             <input ref={picker} type="file" accept=".zip,application/zip" hidden aria-label="Backup file" onChange={(event) => void restore(event.currentTarget.files?.[0])} />
             {archiveNote && <p className={`archive-note${archiveNote.problem ? " is-problem" : ""}`} role="status">{archiveNote.text}</p>}

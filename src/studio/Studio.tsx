@@ -12,6 +12,7 @@ import { PhotoDrop } from "@/features/photo-import/PhotoDrop";
 import { PhotoImportButton } from "@/features/photo-import/PhotoImportButton";
 import { usePhotoImport } from "@/features/photo-import/usePhotoImport";
 import { GifExportMenu } from "@/features/gif-export/GifExportMenu";
+import { PictureExportButton } from "@/features/picture-export/PictureExportButton";
 import { VideoExportButton } from "@/features/video-export/VideoExportButton";
 import { DrawLayer } from "@/features/draw/DrawLayer";
 import { DrawPanel } from "@/features/draw/DrawPanel";
@@ -48,6 +49,7 @@ import { useStorageWatch } from "./useStorageWatch";
 import { useStudioCommands } from "./useStudioCommands";
 import { useTabToCamera } from "./useTabToCamera";
 import { useLeavingIntroSeen } from "@/projects/introSeen";
+import { useStageShape } from "@/studio/useProjectSize";
 import "@/projects/cardboard-letters/cardboard-letters.css";   // the cardboard's colours and shadow (the controls in cardboard: styles/_cardboard.scss)
 import "./studio.scss";
 
@@ -90,6 +92,7 @@ export function Studio() {
   const stageMode = isPlaying ? "playing" : camera.stream ? "camera" : hasPictures ? "frame" : "empty";
   const editing = stageMode === "frame" && stageTool === "picture";   // the Picture tab's tools on the stage
   const commands = useStudioCommands(projectId, history.run);   // every undoable change, one object
+  const stageShape = useStageShape();   // the stage frame, the animation's shape
   const objectSaves = { objects: commands.setObjects, overlays: commands.setOverlays };   // where an object lives: its picture, or in time
   useObjectClipboard(commands.setObjectsOf);   // Ctrl+C / Ctrl+V of objects between pictures
   const ready = useReady(status !== "loading" && camera.settled);
@@ -122,6 +125,7 @@ export function Studio() {
             <SaveMenu>
               <VideoExportButton />
               <GifExportMenu />
+              <PictureExportButton />
             </SaveMenu>
             <HelpButton />
           </div>
@@ -132,21 +136,21 @@ export function Studio() {
 
       <StorageNotice />
 
-      <main className="stage" aria-label="Stage">
+      <main className="stage" aria-label="Stage" style={stageShape}>
         <div className={`stage-frame${capturing ? " is-capturing" : ""}`}>
           {camera.stream ? (
             <>
               <CameraView stream={camera.stream} onVideo={onVideo} framing={framing} />
               {stageMode === "camera" && <OnionSkin mode="camera" />}
               {stageMode === "playing" && <StagePicture />}
-              <SafeZone />
+              <SafeZone onChange={commands.setSafeZone} />
             </>
           ) : stageMode !== "empty" ? (
             <>
               <div className="stage-view">
                 <StagePicture />
                 {stageMode === "frame" && <OnionSkin mode="frame" />}
-                <SafeZone />
+                <SafeZone onChange={commands.setSafeZone} />
                 {/* Each tab's tools on the stage, only while that tab is open. */}
                 {editing && <StageEditor save={commands.transformPictures} />}
                 {stageMode === "frame" && stageTool === "objects" && <ObjectEditor saves={objectSaves} />}
@@ -190,7 +194,7 @@ export function Studio() {
 
       <PhotoDrop photos={photos} enabled={status === "ready"} />
 
-      <PlaybackBar onSpeed={commands.setSpeed} onSafeMargin={commands.setSafeMargin}>
+      <PlaybackBar onSpeed={commands.setSpeed}>
         <SeeThroughMenu />
       </PlaybackBar>
 

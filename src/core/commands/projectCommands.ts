@@ -1,4 +1,4 @@
-import { clampSafeMargin, cleanOverlay, cleanSoundClip, cloneOverlays, sameOverlays, sameSounds, type Overlay, type ProjectRepository, type SoundClip } from "../model";
+import { clampSafeZone, cleanOverlay, cleanSoundClip, cloneOverlays, sameOverlays, sameSafeZone, sameSounds, type Overlay, type ProjectRepository, type SafeZone, type SoundClip } from "../model";
 import type { Command } from "./command";
 
 // Commands that change the animation as a whole, not its pictures (those are frameCommands.ts).
@@ -13,11 +13,12 @@ export function setFps(projectId: string, from: number, to: number): Command {
   return { label: "Change speed", do: write(to), undo: write(from) };
 }
 
-// Changes the safe zone (the edge band the video leaves out): one step per slider drag.
-export function setSafeMargin(projectId: string, from: number, to: number): Command {
-  const write = (margin: number) => async (repository: ProjectRepository) => {
-    if (clampSafeMargin(from) === clampSafeMargin(to)) throw new Error("The safe zone didn't change.");
-    await repository.updateProject(projectId, { safeMargin: clampSafeMargin(margin) });
+// Changes the safe zone (what the video leaves out on each side): one step per line dragged on the
+// stage. `from` is the zone as it was (safeZoneOf), so undo puts back exactly what was shown.
+export function setSafeZone(projectId: string, from: SafeZone, to: SafeZone): Command {
+  const write = (zone: SafeZone) => async (repository: ProjectRepository) => {
+    if (sameSafeZone(clampSafeZone(from), clampSafeZone(to))) throw new Error("The safe zone didn't change.");
+    await repository.updateProject(projectId, { safeZone: clampSafeZone(zone) });
   };
   return { label: "Change safe zone", do: write(to), undo: write(from) };
 }

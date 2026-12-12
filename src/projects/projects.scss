@@ -229,19 +229,13 @@ html:has(.nsc-home-page) { @include light-colours; }
 
     .icon-button.is-go { --paint: var(--color-go); color: var(--color-on-strong); }
 
-    // A narrow phone: a little smaller, so all three still fit side by side (the icon ones square).
+    // Load project and Settings, the two small ones, always side by side (.cta-pair). On a narrow
+    // phone, NEW on a line of its own and the two under it.
+    .cta-pair { display: flex; gap: var(--space-3); }
+
     @media (max-width: 480px) {
-      gap: var(--space-2);
-
-      .icon-button,
-      .icon-button.is-go {
-        min-width: calc(var(--hit) * 1.25);
-        min-height: calc(var(--hit) * 1.25);
-        padding: 0 var(--space-3);
-      }
-
-      .icon-button:not(.new-button) { padding: 0; }
-      .icon-button.new-button { font-size: 1.75rem; }
+      flex-direction: column;
+      align-items: center;
     }
 
     // NEW, large, in the title's typeface (its name for screen readers: New animation).
@@ -348,7 +342,7 @@ html:has(.nsc-home-page) { @include light-colours; }
     background: var(--color-stage);
     color: var(--color-stage-ink);
 
-    img { width: 100%; height: 100%; object-fit: cover; }
+    img { width: 100%; height: 100%; object-fit: contain; }   // an upright animation whole, dark either side
 
     // The animation playing over the still cover, while hovered (useCardPreview).
     .preview {
@@ -356,7 +350,7 @@ html:has(.nsc-home-page) { @include light-colours; }
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       opacity: 0;
       pointer-events: none;
 
@@ -505,7 +499,7 @@ html:has(.nsc-home-page) { @include light-colours; }
     background: var(--color-stage);
     color: var(--color-stage-ink);
 
-    img { width: 100%; height: 100%; object-fit: cover; }
+    img { width: 100%; height: 100%; object-fit: contain; }
   }
 
   h2 { margin: 0 0 var(--space-2); font-size: 1.375rem; font-weight: 800; }

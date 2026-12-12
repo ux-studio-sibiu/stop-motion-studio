@@ -5,6 +5,7 @@ import { FlipHorizontal2, FlipVertical2, RotateCcw } from "lucide-react";
 import { flip, normaliseAngle, resetTransform, type Transform } from "@/core/model";
 import { useEditor } from "@/store/useEditor";
 import { commitPreview, commitSoon, previewEach, useEditTargets, type SaveTransforms } from "./transformEditing";
+import { useProjectSize } from "@/studio/useProjectSize";
 import "./_picture.scss";
 
 // The Picture tab: exact numbers for where the picture is, how big and how turned, plus flip and
@@ -12,8 +13,7 @@ import "./_picture.scss";
 // selected, a typed number goes to all of them; flip and reset too.
 export function PictureControls({ save }: { save: SaveTransforms }) {
   const targets = useEditTargets();
-  const width = useEditor((state) => state.project?.width ?? 1280);
-  const height = useEditor((state) => state.project?.height ?? 720);
+  const { width, height } = useProjectSize();
   const transform = useEditor((state) => (targets[0] ? state.transformPreview[targets[0]] ?? state.frames[targets[0]]?.transform : undefined));
 
   if (!transform) return <p className="placeholder">Take a picture first, then move, size and turn it here or on the stage (with the camera off).</p>;

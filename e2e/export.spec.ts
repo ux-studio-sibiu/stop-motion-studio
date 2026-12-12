@@ -33,8 +33,8 @@ test("Save as GIF downloads the animation: inside the safe zone, every picture a
   await studio.seedPictures(3);   // one tick each at 8 per second
   const { name, gif } = await saveGif(page);
   expect(name).toMatch(/\.gif$/);
-  // 1280 × 720 inside the safe zone is 1208 × 680 (still 16:9), scaled to 640 wide (medium, the default)
-  expect(gif).toEqual({ header: "GIF89a", width: 640, height: 360, delays: [13, 12, 13] });   // 3 / 8 s in all
+  // 1280 × 720 inside the default safe zone is 1208 × 680, at 50% (the default)
+  expect(gif).toEqual({ header: "GIF89a", width: 604, height: 340, delays: [13, 12, 13] });   // 3 / 8 s in all
   await expect(page.getByRole("status").filter({ hasText: /^Saved / })).toBeVisible();
 });
 
@@ -43,17 +43,17 @@ test("the GIF size is picked in its options and remembered", async ({ studio, pa
   await openSave(page);
   await page.getByRole("button", { name: "GIF settings" }).click();
   const size = page.getByRole("slider", { name: "Size" });
-  await expect(size).toHaveAttribute("aria-valuetext", "medium, 640 px wide");   // the default
+  await expect(size).toHaveAttribute("aria-valuetext", "50%, 604 × 340");   // the default: half the video's size
   await size.fill("0");
-  await expect(size).toHaveAttribute("aria-valuetext", "small, 320 px wide");   // the options stay open
+  await expect(size).toHaveAttribute("aria-valuetext", "33%, 398 × 224");   // the options stay open
 
   await page.reload();
-  expect(await saveGif(page).then(({ gif }) => [gif.width, gif.height])).toEqual([320, 180]);
+  expect(await saveGif(page).then(({ gif }) => [gif.width, gif.height])).toEqual([398, 224]);
 
   await openSave(page);
   await page.getByRole("button", { name: "GIF settings" }).click();
-  await size.fill("2");
-  await expect(size).toHaveAttribute("aria-valuetext", "full size, 1208 px wide");   // as it is, inside the safe zone
+  await size.fill("3");
+  await expect(size).toHaveAttribute("aria-valuetext", "100%, 1208 × 680");   // as it is, inside the safe zone
   await page.keyboard.press("Escape");
   expect(await saveGif(page).then(({ gif }) => [gif.width, gif.height])).toEqual([1208, 680]);
 });
@@ -115,6 +115,49 @@ test("Save as MP4 downloads the animation: its full exported size, as long as it
 
 // Sounds in the video (step 29b): the sound row is mixed into an audio track (AAC in an MP4, Opus
 // in a WebM), and the video is as long as before.
+test("a safe zone of any shape gives a video and a GIF of exactly that size", async ({ studio, page }) => {
+  const { ALL_FORMATS, BufferSource, Input } = await import("mediabunny");
+  await studio.seedPictures(2);
+  await studio.moveSafeZoneLine("Right", 900);   // 36 to 900: 864 wide
+  await studio.moveSafeZoneLine("Top", 0);       // past nothing: the top cuts nothing, 0 to 700: 700 tall
+  await page.getByRole("button", { name: "Playback options" }).click();
+  await expect(page.getByText("Video size: 864 × 700")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const downloading = page.waitForEvent("download");
+  await openSave(page);
+  await page.getByRole("button", { name: VIDEO }).click();
+  using input = new Input({ formats: ALL_FORMATS, source: new BufferSource(await readFile((await (await downloading).path())!)) });
+  const track = (await input.getPrimaryVideoTrack())!;
+  expect([track.displayWidth, track.displayHeight]).toEqual([864, 700]);
+  expect(await saveGif(page).then(({ gif }) => [gif.width, gif.height])).toEqual([432, 350]);   // 50%
+});
+
+// A JPEG's width and height, from its frame header (SOF0-SOF2).
+function jpegSize(bytes: Uint8Array): [number, number] {
+  for (let at = 2; at < bytes.length; ) {
+    const marker = bytes[at + 1];
+    if (marker >= 0xc0 && marker <= 0xc2) return [(bytes[at + 7] << 8) | bytes[at + 8], (bytes[at + 5] << 8) | bytes[at + 6]];
+    at += 2 + ((bytes[at + 2] << 8) | bytes[at + 3]);
+  }
+  throw new Error("Not a JPEG");
+}
+
+test("Export frame N as JPG saves the selected picture, inside the safe zone at full size", async ({ studio, page }) => {
+  await studio.seedPictures(3);
+  await studio.picture(2).click();
+  await openSave(page);
+  const button = page.getByRole("button", { name: "Export frame 2 as JPG" });
+  await expect(button).toBeEnabled();
+  const downloading = page.waitForEvent("download");
+  await button.click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/, frame 2\.jpg$/);
+  const bytes = new Uint8Array(await readFile((await download.path())!));
+  expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]);   // a JPEG
+  expect(jpegSize(bytes)).toEqual([1208, 680]);   // what's inside the default safe zone, full size
+});
+
 test("Save as MP4 carries the sounds as an audio track", async ({ studio, page }) => {
   const { ALL_FORMATS, BufferSource, Input } = await import("mediabunny");
   await studio.seedPictures(4);   // 0.5 s
@@ -132,7 +175,7 @@ test("Save as MP4 carries the sounds as an audio track", async ({ studio, page }
   expect(await input.computeDuration()).toBeCloseTo(0.5, 1);
 });
 
-test("the Save button sits under the back arrow and lists Save as MP4, then Save as GIF with its options", async ({ studio, page }) => {
+test("the Save button sits under the back arrow and lists Save as MP4, then Save as GIF with its options, then Export frame as JPG", async ({ studio, page }) => {
   await studio.seedPictures(1);
   const back = (await page.getByRole("link", { name: "All projects" }).boundingBox())!;
   const save = page.getByRole("button", { name: "Save", exact: true });
@@ -144,9 +187,10 @@ test("the Save button sits under the back arrow and lists Save as MP4, then Save
   const list = page.getByRole("group", { name: "Save as" });
   await expect(list.getByRole("button", { name: VIDEO })).toBeVisible();   // shown once the browser has said which video it can make
   const names = await list.locator(":scope > .export-menu > .toggle").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
-  expect(names).toHaveLength(2);
+  expect(names).toHaveLength(3);
   expect(names[0]).toMatch(VIDEO);
   expect(names[1]).toBe("Save as GIF");
+  expect(names[2]).toMatch(/^Export frame (1 )?as JPG$/);
   await expect(list.getByRole("button", { name: "GIF settings" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { exportGif } from "@/adapters/export/gifExport";
 import { gifFrames } from "@/core/export";
-import { createFrame } from "@/core/model";
-import { exportRect, type DrawableImage } from "@/core/render";
+import { centredZone, createFrame } from "@/core/model";
+import { zoneRect, type DrawableImage } from "@/core/render";
+
+const bandRect = (size: { width: number; height: number }, margin: number) => zoneRect(size, centredZone(size, margin));   // the safe zone as a band all round
 
 // The whole GIF pipeline in Chromium: the page draws, the real worker encodes.
 
@@ -19,7 +21,7 @@ function solid(colour: string): DrawableImage {
 function setup(count: number) {
   const frames = Array.from({ length: count }, (_, i) => ({ ...createFrame("p", `image-${i}`), hold: 2 }));
   const scene = { width: 160, height: 90, frames };
-  const rect = exportRect(scene, 10);
+  const rect = bandRect(scene, 10);
   const images = new Map(frames.map((frame, i) => [frame.imageId, solid(i % 2 ? "#1d4ed8" : "#d62828")]));
   return { scene, rect, size: { width: 70, height: 36 }, frames: gifFrames(frames, [], 8), loadImage: async (id: string) => images.get(id) };
 }

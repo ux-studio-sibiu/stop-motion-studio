@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { gifFileName, gifFrames, gifSize } from "@/core/export/gif";
-import { exportRect } from "@/core/render";
+import { DEFAULT_GIF_SIZE, GIF_SIZES, gifFileName, gifFrames, gifSize } from "@/core/export/gif";
+import { projectExportRect } from "@/core/render";
 
 const holds = (...values: number[]) => values.map((hold) => ({ hold }));
 const overlay = (id: string, start: number, length: number) => ({ id, start, length });
@@ -37,15 +37,18 @@ describe("gifFrames", () => {
 });
 
 describe("gifSize", () => {
-  it("scales the exported part to the size's width, keeping its shape, in even numbers: 16:9 stays 16:9", () => {
-    const rect = exportRect({ width: 1280, height: 720 });   // 1208 × 680
-    expect(gifSize(rect, "small")).toEqual({ width: 320, height: 180 });
-    expect(gifSize(rect, "medium")).toEqual({ width: 640, height: 360 });
-    expect(gifSize(rect, "full")).toEqual({ width: 1208, height: 680 });   // as it is
+  it("is a share of the exported part's size, smallest first: 33, 50 (the default), 75 and 100%, in even numbers", () => {
+    expect(GIF_SIZES).toEqual(["33", "50", "75", "100"]);
+    expect(DEFAULT_GIF_SIZE).toBe("50");
+    const rect = projectExportRect({ width: 1280, height: 720 });   // 1208 × 680, the default safe zone
+    expect(gifSize(rect, "100")).toEqual({ width: 1208, height: 680 });   // as it is
+    expect(gifSize(rect, "75")).toEqual({ width: 906, height: 510 });
+    expect(gifSize(rect, "50")).toEqual({ width: 604, height: 340 });
+    expect(gifSize(rect, "33")).toEqual({ width: 398, height: 224 });
   });
 
-  it("never scales up", () => {
-    expect(gifSize({ width: 400, height: 300 }, "medium")).toEqual({ width: 400, height: 300 });
+  it("keeps any shape the safe zone gives", () => {
+    expect(gifSize({ width: 400, height: 1000 }, "50")).toEqual({ width: 200, height: 500 });
   });
 });
 

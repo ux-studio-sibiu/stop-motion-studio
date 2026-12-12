@@ -2,16 +2,18 @@
 
 import { ChevronDown, Pause, Play } from "lucide-react";
 import type { ReactNode } from "react";
-import { FPS_OPTIONS, MAX_SAFE_MARGIN, SAFE_MARGIN, safeMargin } from "@/core/model";
+import { FPS_OPTIONS, safeZoneOf } from "@/core/model";
+import { zoneRect } from "@/core/render";
 import { editorStore, useEditor } from "@/store/useEditor";
 import { useDropdown } from "./useDropdown";
 import { togglePlay } from "./usePlayback";
+import { useProjectSize } from "@/studio/useProjectSize";
 
 // The big Play / Pause button, with its options in a dropdown beside it: how fast, loop, and the
-// safe zone (how the video comes out). Then whatever the studio puts beside it (`children`: the
-// see-through button). The speed and the safe zone are saved with the animation (undoable
-// changes); the loop is how you watch it, so it isn't.
-export function PlaybackBar({ onSpeed, onSafeMargin, children }: { onSpeed: (from: number, to: number) => void; onSafeMargin: (from: number, to: number) => Promise<boolean>; children?: ReactNode }) {
+// video's size (what's inside the safe zone, whose lines are moved on the stage with Shift). Then
+// whatever the studio puts beside it (`children`: the see-through button). The speed is saved with
+// the animation (an undoable change); the loop is how you watch it, so it isn't.
+export function PlaybackBar({ onSpeed, children }: { onSpeed: (from: number, to: number) => void; children?: ReactNode }) {
   const isPlaying = useEditor((state) => state.isPlaying);
   const loop = useEditor((state) => state.loop);
   const fps = useEditor((state) => state.project?.fps ?? 8);
@@ -48,7 +50,7 @@ export function PlaybackBar({ onSpeed, onSafeMargin, children }: { onSpeed: (fro
               <input type="checkbox" checked={loop} onChange={(event) => editorStore.getState().setLoop(event.target.checked)} />
               <span>Loop</span>
             </label>
-            <SafeZoneOption onSafeMargin={onSafeMargin} />
+            <VideoSize />
           </div>
         )}
       </div>
@@ -64,22 +66,17 @@ function nearestOption(fps: number): number {
   return best;
 }
 
-// The safe zone (the edge band the video leaves out): while dragging only the stage changes;
-// letting go, or a key press, saves one undoable step. Moved here from see-through in step 22.
-function SafeZoneOption({ onSafeMargin }: { onSafeMargin: (from: number, to: number) => Promise<boolean> }) {
-  const saved = useEditor((state) => (state.project ? safeMargin(state.project) : SAFE_MARGIN));
-  const dragged = useEditor((state) => state.safeMarginPreview);
-  const margin = dragged ?? saved;
-  const commit = () => {
-    const to = editorStore.getState().safeMarginPreview;
-    if (to === null) return;
-    if (to === saved) { editorStore.getState().previewSafeMargin(null); return; }
-    void onSafeMargin(saved, to).then((ok) => { if (!ok) editorStore.getState().previewSafeMargin(null); });
-  };
+// The video's size: what's inside the safe zone's four lines, as it is while one is dragged too, and
+// how to move them (on the stage, with Shift).
+function VideoSize() {
+  const project = useEditor((state) => state.project);
+  const preview = useEditor((state) => state.safeZonePreview);
+  const size = useProjectSize();
+  const inside = zoneRect(size, preview ?? safeZoneOf(project ?? size));
   return (
-    <label className="option">
-      <span>Safe zone: {margin} px</span>
-      <input type="range" min={0} max={MAX_SAFE_MARGIN} step={5} value={margin} aria-label="Safe zone" aria-valuetext={`${margin} pixels`} onChange={(event) => editorStore.getState().previewSafeMargin(Number(event.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
-    </label>
+    <div className="option video-size">
+      <span>Video size: <strong>{inside.width} × {inside.height}</strong></span>
+      <span className="hint">Hold Shift and drag the dotted lines on the stage to change it.</span>
+    </div>
   );
 }

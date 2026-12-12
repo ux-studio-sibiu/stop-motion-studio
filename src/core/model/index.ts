@@ -1,6 +1,7 @@
 export * from "./types";
 export * from "./ids";
 export * from "./project";
+export * from "./safeZone";
 export * from "./repository";
 export * from "./order";
 export * from "./timing";

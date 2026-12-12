@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBubble, clampAdjust, clampSafeMargin, cleanName, sameAdjust, sameFrame, cloneFrame, safeMargin, createFrame, createProject, DEFAULT_ADJUST, DEFAULT_NAME, MAX_NAME_LENGTH, DEFAULT_TRANSFORM, MAX_HEIGHT, MAX_WIDTH, SCHEMA_VERSION, type Frame } from "@/core/model";
+import { createBubble, clampAdjust, cleanName, sameAdjust, sameFrame, cloneFrame, createFrame, createProject, DEFAULT_ADJUST, DEFAULT_NAME, MAX_NAME_LENGTH, DEFAULT_TRANSFORM, MAX_HEIGHT, MAX_WIDTH, SCHEMA_VERSION, isUpright, projectSize, shapeFor, shapeTerms, type Frame } from "@/core/model";
 
 describe("createProject", () => {
   it("uses the defaults", () => {
@@ -20,6 +20,11 @@ describe("createProject", () => {
   it("caps the resolution and keeps it even", () => {
     expect(createProject({ width: 4000, height: 3000 })).toMatchObject({ width: MAX_WIDTH, height: MAX_HEIGHT });
     expect(createProject({ width: 641, height: 481 })).toMatchObject({ width: 640, height: 480 });
+  });
+
+  it("can be upright: the long side up, capped the same way", () => {
+    expect(createProject({ width: 720, height: 1280 })).toMatchObject({ width: 720, height: 1280 });
+    expect(createProject({ width: 3000, height: 4000 })).toMatchObject({ width: MAX_HEIGHT, height: MAX_WIDTH });
   });
 
   it("clamps the speed to whole fps between 1 and 30", () => {
@@ -106,17 +111,6 @@ describe("cloneFrame", () => {
   });
 });
 
-describe("safe zone", () => {
-  it("defaults to 20 px for projects that never set it, and stays within 0-60 whole pixels", () => {
-    expect(safeMargin({})).toBe(20);
-    expect(safeMargin({ safeMargin: 0 })).toBe(0);
-    expect(safeMargin({ safeMargin: 33.6 })).toBe(34);
-    expect(clampSafeMargin(-5)).toBe(0);
-    expect(clampSafeMargin(500)).toBe(60);
-    expect(clampSafeMargin(Number.NaN)).toBe(20);
-  });
-});
-
 describe("sameFrame", () => {
   it("is true for a frame read back from storage unchanged, false when anything about it changed", () => {
     const frame = createFrame("p", "image", { hold: 2, elements: [createBubble()] });
@@ -143,5 +137,27 @@ describe("clampAdjust and sameAdjust", () => {
   it("tells whether two adjustments are the same", () => {
     expect(sameAdjust(DEFAULT_ADJUST, { brightness: 1, contrast: 1 })).toBe(true);
     expect(sameAdjust(DEFAULT_ADJUST, { brightness: 1.1, contrast: 1 })).toBe(false);
+  });
+});
+
+describe("an animation's shape", () => {
+  it("is sized even and capped, either way up; unreadable sides are the default", () => {
+    expect(projectSize(721, 1281)).toEqual({ width: 720, height: 1280 });
+    expect(projectSize(Number.NaN, Number.NaN)).toEqual({ width: 1280, height: 720 });
+  });
+
+  it("turns for a device held upright or sideways, keeping its two sides", () => {
+    expect(shapeFor({ width: 1280, height: 720 }, true)).toEqual({ width: 720, height: 1280 });
+    expect(shapeFor({ width: 720, height: 1280 }, false)).toEqual({ width: 1280, height: 720 });
+    expect(shapeFor({ width: 1280, height: 720 }, false)).toEqual({ width: 1280, height: 720 });
+    expect(isUpright({ width: 720, height: 1280 })).toBe(true);
+    expect(isUpright({ width: 1280, height: 720 })).toBe(false);
+  });
+
+  it("is two small whole numbers for the stage, or its own sides when it has none", () => {
+    expect(shapeTerms({ width: 1280, height: 720 })).toEqual({ width: 16, height: 9 });
+    expect(shapeTerms({ width: 720, height: 1280 })).toEqual({ width: 9, height: 16 });
+    expect(shapeTerms({ width: 640, height: 480 })).toEqual({ width: 4, height: 3 });
+    expect(shapeTerms({ width: 1278, height: 720 })).toEqual({ width: 1278, height: 720 });
   });
 });

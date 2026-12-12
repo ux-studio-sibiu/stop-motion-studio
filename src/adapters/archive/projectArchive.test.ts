@@ -26,7 +26,7 @@ const decode: Decode = async (blob) => {
 };
 
 async function savedAnimation() {
-  const project = { ...createProject({ name: "Dino walk", fps: 12, now: 0 }), safeMargin: 30, overlays: [createOverlay(createText("THE END"), 3, 5)] };
+  const project = { ...createProject({ name: "Dino walk", fps: 12, now: 0 }), safeZone: { top: 0.1, right: 0.2, bottom: 0, left: 0.05 }, overlays: [createOverlay(createText("THE END"), 3, 5)] };
   const a = createFrame(project.id, "img-a", { hold: 4, transform: { x: 0.2, y: 0, scale: 1.3, rotation: 15, flipX: false, flipY: true }, elements: [withProps(createBubble(), { text: "Hello" })] });
   const b = createFrame(project.id, "img-b", { adjust: { brightness: 1.3, contrast: 1 } });
   const copy = createFrame(project.id, "img-a");
@@ -37,7 +37,7 @@ async function savedAnimation() {
     images: ["img-a", "img-b"].map((id) => ({ id, projectId: project.id, blob: new Blob([`jpeg ${id}`]), width: 1280, height: 720, createdAt: 0 })),
     thumbs: ["img-a", "img-b"].map((id) => ({ imageId: id, projectId: project.id, blob: new Blob(["old thumb"]) })),
   });
-  await repository.updateProject(project.id, { safeMargin: 30, overlays: project.overlays });
+  await repository.updateProject(project.id, { safeZone: project.safeZone, overlays: project.overlays });
   return project;
 }
 
@@ -50,7 +50,7 @@ describe("project archive", () => {
 
     const restored = await importArchive(repository, blob, { decode, now: 50 });
     const loaded = (await repository.loadProject(restored.id))!;
-    expect(loaded.project).toMatchObject({ name: "Dino walk", fps: 12, safeMargin: 30, updatedAt: 50 });
+    expect(loaded.project).toMatchObject({ name: "Dino walk", fps: 12, safeZone: { top: 0.1, right: 0.2, bottom: 0, left: 0.05 }, updatedAt: 50 });
     expect(loaded.project.overlays).toEqual([expect.objectContaining({ start: 3, length: 5, element: expect.objectContaining({ kind: "text", props: expect.objectContaining({ text: "THE END" }) }) })]);
     const byId = new Map(loaded.frames.map((frame) => [frame.id, frame]));
     const frames = loaded.project.frameIds.map((id) => byId.get(id)!);

@@ -5,6 +5,11 @@ import type { SoundClip } from "./sound";
 // The animation data model (PLAN.md §3). Plain data: no classes, no methods, so it
 // stores in IndexedDB, serialises to an archive and diffs for undo without conversion.
 
+// The safe zone's four sides: how far in from each edge of the picture its dotted line is, as a share
+// of the picture (top and bottom of its height, left and right of its width; 0: that side cuts nothing).
+// What's inside the four lines is the video and the GIF. See core/model/safeZone.ts.
+export type SafeZone = { top: number; right: number; bottom: number; left: number };
+
 export type Project = {
   id: string;
   schemaVersion: number;
@@ -12,8 +17,11 @@ export type Project = {
   width: number;           // working resolution in px; captures are resized to it
   height: number;
   fps: number;             // ticks per second; a frame lasts `hold` ticks
-  // The band along every edge that the video leaves out, in project px (0-60). Missing in older
-  // projects: SAFE_MARGIN (20) then. See safeMargin() and core/render/safeZone.ts.
+  // The safe zone: how much of the picture the video leaves out on each side (SafeZone). Missing in
+  // older projects: then their safeMargin, the same band all round. Read it with safeZoneOf().
+  safeZone?: SafeZone;
+  // Before the safe zone had four sides: one band along every edge, in project px (0-60), the
+  // picture's shape kept. Missing: SAFE_MARGIN (20). Only read now, for older projects (safeZoneOf).
   safeMargin?: number;
   frameIds: string[];      // the order of the animation
   // Objects that live in time (step 24), on the timeline's second track. Missing in older

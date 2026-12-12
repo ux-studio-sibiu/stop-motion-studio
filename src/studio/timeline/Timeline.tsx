@@ -20,6 +20,7 @@ import { useStableCallback } from "../useStableCallback";
 import { optionId, useTimelineSelection } from "./useTimelineSelection";
 import { useTimelineView } from "./useTimelineView";
 import { ZOOM_STEP, useTimelineZoom } from "./useTimelineZoom";
+import { useThumbRatio } from "@/studio/useProjectSize";
 
 type TimelineProps = {
   onDelete: (frameIds: readonly string[]) => void;
@@ -58,7 +59,7 @@ export function Timeline({ onDelete, onDuplicate, onResize, onReorder, onNudge, 
   const projectId = useEditor((state) => state.project?.id);
   const [minimized, setMinimized] = useRememberedState(remembered.timelineMinimized, false);   // the pictures small: the same on every animation
   const [layers, setLayers] = useRememberedState(projectId ? remembered.timelineLayers(projectId) : null, DEFAULT_LAYERS);   // the extra rows shown (LayersMenu), this animation's
-  const thumbRatio = useEditor((state) => (state.project ? `${state.project.width} / ${state.project.height}` : "16 / 9"));
+  const thumbRatio = useThumbRatio();
 
   const scroller = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLOListElement>(null);

@@ -14,6 +14,7 @@ import { editorStore, useEditor, useShownFrames } from "@/store/useEditor";
 import { CameraMessage } from "@/studio/CameraMessage";
 import { CameraView } from "@/studio/CameraView";
 import { remembered, useRememberedState, useRememberedStudio } from "@/studio/remembered";
+import { SafeZone } from "@/studio/SafeZone";
 import { StagePicture } from "@/studio/StagePicture";
 import { useCamera } from "@/studio/useCamera";
 import { useCapture } from "@/studio/useCapture";
@@ -26,7 +27,9 @@ import { CameraSurround } from "./CameraSurround";
 import { CaptureStrip } from "./CaptureStrip";
 import { OptionsMenu } from "./OptionsMenu";
 import { useFullScreen } from "./useFullScreen";
+import { useShapeToDevice } from "./useShapeToDevice";
 import { useSwipeBack } from "./useSwipeBack";
+import { useStageShape } from "@/studio/useProjectSize";
 import "@/projects/cardboard-letters/cardboard-letters.css";
 import "./_capture.scss";
 
@@ -59,9 +62,11 @@ export function CaptureView() {
   const [framing] = useRememberedState(remembered.cameraFraming(projectId ?? ""), NO_FRAMING);   // as set in the studio, so every picture matches
   useCameraLock(camera.stream);
   const commands = useStudioCommands(projectId, history.run);
+  const stageShape = useStageShape();
   usePlayback();
   useRememberedStudio();   // see-through, loop and selection, as they were left
   useStorageWatch();
+  useShapeToDevice();   // an empty animation: upright with the phone held upright
 
   // A picture tapped in the strip, shown instead of the camera; none: the camera.
   const [viewing, setViewing] = useState<string | null>(null);
@@ -125,7 +130,7 @@ export function CaptureView() {
       {live && camera.stream && <CameraSurround stream={camera.stream} framing={framing} area={screen} frame={stageFrame} />}
 
       {/* A swipe to the right across the stage goes back to the projects (no back button). */}
-      <main className="stage" aria-label="Stage" {...swipeBack}>
+      <main className="stage" aria-label="Stage" style={stageShape} {...swipeBack}>
         <div ref={stageFrame} className={`stage-frame${capturing ? " is-capturing" : ""}`}>
           {!live ? <StagePicture /> : camera.stream ? (
             <>
@@ -133,6 +138,7 @@ export function CaptureView() {
               <OnionSkin mode="camera" />
             </>
           ) : <CameraMessage camera={camera} />}
+          {(!live || camera.stream) && <SafeZone />}   {/* what the video leaves out: seen here, moved in the full studio */}
         </div>
       </main>
 
