@@ -16,7 +16,7 @@ const RED = [214, 40, 40];   // the pencil's first colour
 const layer = (page: Page) => page.getByRole("application", { name: /^(Drawing|Eraser):/ });
 
 
-test("a line drawn on the picture shows on the stage and its thumbnail; each line is one undo step", async ({ studio, page }) => {
+test("a line drawn on the picture shows on the stage and its thumbnail; each line is one undo step @smoke", async ({ studio, page }) => {
   await studio.dragOnStage(layer(page), [0.2, 0.3], [0.8, 0.3]);
   await expect(studio.undoButton()).toHaveAttribute("title", "Undo: Draw");
   await expect.poll(() => studio.stageColour(0.5, 0.3)).toEqual(RED);

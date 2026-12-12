@@ -339,10 +339,12 @@ html:has(.nsc-home-page) { @include light-colours; }
     overflow: hidden;
     position: relative;
     border-radius: 1px;
-    background: var(--color-stage);
+    background: var(--color-letterbox);
     color: var(--color-stage-ink);
 
-    img { width: 100%; height: 100%; object-fit: contain; }   // an upright animation whole, dark either side
+    // The safe zone whole and centred, whatever its shape, dark grey round it. Laid over the box
+    // (not a grid item: a 100% height there follows the picture's own shape, and a taller cover was cut).
+    img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 
     // The animation playing over the still cover, while hovered (useCardPreview).
     .preview {
@@ -351,6 +353,7 @@ html:has(.nsc-home-page) { @include light-colours; }
       width: 100%;
       height: 100%;
       object-fit: contain;
+      background: var(--color-letterbox);   // the grey round it too, not the still cover showing through
       opacity: 0;
       pointer-events: none;
 
@@ -495,11 +498,12 @@ html:has(.nsc-home-page) { @include light-colours; }
     width: 12rem;
     margin: 0 auto var(--space-3);
     overflow: hidden;
+    position: relative;
     border-radius: var(--radius-small);
-    background: var(--color-stage);
+    background: var(--color-letterbox);
     color: var(--color-stage-ink);
 
-    img { width: 100%; height: 100%; object-fit: contain; }
+    img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }   // as on the card
   }
 
   h2 { margin: 0 0 var(--space-2); font-size: 1.375rem; font-weight: 800; }
@@ -526,6 +530,15 @@ html:has(.nsc-home-page) { @include light-colours; }
 
   .settings-action { display: flex; margin: 0 auto var(--space-4); }
 
+  .start-over {
+    margin: 0 auto var(--space-4);
+    max-width: 22rem;
+
+    p { margin-bottom: var(--space-3); }
+
+    .buttons { display: flex; justify-content: center; gap: var(--space-2); }
+  }
+
   .settings-note {
     margin-top: calc(var(--space-2) * -1);
     font-size: var(--text-hint);
@@ -543,9 +556,17 @@ html:has(.nsc-home-page) { @include light-colours; }
 
   .offline-note { font-size: var(--text-hint); }
 
-  // The way to the design system page, at the bottom, in the ink colour.
+  // At the bottom, as links in the ink colour: Clear browser storage and the design system page.
+  .settings-links { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+
   .design-link {
     display: inline-block;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: underline;
     color: var(--color-ink);
     font-size: var(--text-hint);
     font-weight: 700;

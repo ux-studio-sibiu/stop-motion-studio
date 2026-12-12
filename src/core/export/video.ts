@@ -7,6 +7,6 @@ import { exportSegments, type Segment } from "./segments";
 // not added up, so they never drift.
 export type VideoFrame = Segment & { timestamp: number; duration: number };
 
-export function videoFrames(frames: readonly Pick<Frame, "hold">[], overlays: readonly Pick<Overlay, "id" | "start" | "length">[], fps: number): VideoFrame[] {
-  return exportSegments(frames, overlays).map(({ tick, ticks }) => ({ tick, ticks, timestamp: tick / fps, duration: ticks / fps }));
+export function videoFrames(frames: readonly Pick<Frame, "hold" | "skipped">[], overlays: readonly Pick<Overlay, "id" | "start" | "length">[], fps: number): VideoFrame[] {
+  return exportSegments(frames, overlays).map((segment) => ({ ...segment, timestamp: segment.at / fps, duration: segment.ticks / fps }));   // at: skipped time cut
 }

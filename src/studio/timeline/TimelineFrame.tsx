@@ -12,7 +12,7 @@ const LABEL_MIN_WIDTH = 24;   // narrower pictures don't show their number
 // picture leaves a small gap at its end, so pictures look separate while every one still starts
 // exactly at its time on the ruler. The thumbnail (Thumb: the picture as the stage shows it) is
 // shown once: a short picture shows the middle of it, a long one shows it at the start and a dotted outline for the
-// rest of its time. Children: the resize grip and its bubble, when selected.
+// rest of its time. Children: the resize grip and its bubble, when selected, and the tick that skips it.
 // Memoised (step 31): with hundreds of pictures, a change of selection or the playhead must redraw
 // only the pictures it changes; the timeline hands it handlers that stay the same.
 type TimelineFrameProps = {
@@ -28,7 +28,7 @@ type TimelineFrameProps = {
 };
 
 export const TimelineFrame = memo(function TimelineFrame({ frame, number, width, selected, onStage = false, dragging, onPick, onPress, children }: TimelineFrameProps) {
-  const className = `frame${selected ? " is-selected" : ""}${onStage ? " is-on-stage" : ""}${dragging ? " is-dragging" : ""}${frame.empty ? " is-empty" : ""}`;   // is-empty: a checkerboard behind the see-through picture
+  const className = `frame${selected ? " is-selected" : ""}${onStage ? " is-on-stage" : ""}${dragging ? " is-dragging" : ""}${frame.empty ? " is-empty" : ""}${frame.skipped ? " is-skipped" : ""}`;   // is-empty: a checkerboard behind the see-through picture; is-skipped: left out of playing, faded
   return (
     <li id={optionId(frame.id)} role="option" aria-selected={selected} aria-current={onStage || undefined} aria-label={`Picture ${number}`} className={className} style={{ width }} onClick={(event) => onPick(frame.id, event)} onPointerDown={(event) => onPress(frame.id, event)}>
       <span className="picture">

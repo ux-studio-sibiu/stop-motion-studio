@@ -377,7 +377,7 @@ export function DesignPage() {
                 <div className="options" role="group" aria-label="Playback options">
                   <label className="option"><span>Speed</span><span className="range-ends"><span>Slow</span><input type="range" min={0} max={5} defaultValue={2} /><span>Fast</span></span></label>
                   <label className="option is-check"><input type="checkbox" defaultChecked /><span>Loop</span></label>
-                  <div className="option video-size"><span>Video size: <strong>1208 × 680</strong></span><span className="hint">Hold Shift and drag the dotted lines on the stage to change it.</span></div>
+                  <div className="option video-size"><span>Video size: <strong>1208 × 680</strong></span></div>
                 </div>
               </div>
               <div className="nsc-see-through option-menu">

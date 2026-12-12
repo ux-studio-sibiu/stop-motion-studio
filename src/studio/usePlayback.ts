@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { frameIndexAt, frameStarts, inOrder, soundsFrom, soundsOf, totalTicks } from "@/core/model";
+import { frameIndexAt, frameStarts, inOrder, playLength, playSpans, playTickAt, soundsInPlay, soundsOf, spansFrom, timelineTick, totalTicks } from "@/core/model";
 import { soundSeconds } from "@/core/sound";
 import { playSounds } from "@/adapters/sound/sound";
 import { readClock, startClock } from "@/core/playback/clock";
@@ -21,8 +21,12 @@ const PRELOAD = 4;   // pictures decoded ahead of the playhead
 //     end (without loop) goes back to the start for the next Play.
 //   - The sound row plays along (step 29b): scheduled on the audio clock when Play is pressed,
 //     again from the start each time a loop comes round, and stopped on pause.
-// Enter plays and pauses, unless a button, link or text field has the keyboard.
-export function usePlayback() {
+//   - Skipped pictures (Frame.skipped) are left out: the clock runs over what plays (playSpans),
+//     the playhead jumps over the cut time, and the sounds are scheduled the way the video mixes
+//     them (soundsInPlay): cut where a skipped picture starts, going on after it from part-way.
+// Enter plays and pauses, unless a button, link or text field has the keyboard. Not in the capture
+// view (`enterPlays` false): there Enter is a phone remote's button, and takes a picture.
+export function usePlayback(enterPlays = true) {
   const isPlaying = useEditor((state) => state.isPlaying);
   const loop = useEditor((state) => state.loop);
   const fps = useEditor((state) => state.project?.fps ?? 8);
@@ -34,15 +38,20 @@ export function usePlayback() {
     const order = frames.map((frame) => frame.id);
     const starts = frameStarts(frames);
     const total = totalTicks(frames);
+    const spans = playSpans(frames);
+    const playing = playLength(spans);
+    if (playing === 0) { state.pause(); return; }   // every picture skipped: nothing to play
     const selected = inOrder(order, state.selection)[0];
-    const from = selected ? starts[order.indexOf(selected)] : state.playhead < total ? state.playhead : 0;
-    const clock = startClock(performance.now(), from, fps, total, loop);
+    const asked = selected ? starts[order.indexOf(selected)] : state.playhead < total ? state.playhead : 0;
+    const fromPlay = playTickAt(spans, asked) < playing ? playTickAt(spans, asked) : 0;   // a skipped picture: from the next that plays
+    const from = timelineTick(spans, fromPlay);
+    const clock = startClock(performance.now(), fromPlay, fps, playing, loop);
     let ended = false;
     let request = 0;
     const clips = soundsOf(state.project);
-    const sounds = (tick: number) => playSounds(soundsFrom(clips, tick, total, fps, (clip) => soundSeconds(clip.sound)), (total - tick) / fps);   // music fades out at the end
-    let stopSounds = sounds(from);
-    let last = from;
+    const sounds = (playTick: number) => playSounds(soundsInPlay(clips, spansFrom(spans, playTick), fps, (clip) => soundSeconds(clip.sound)), (playing - playTick) / fps);   // music fades out at the end
+    let stopSounds = sounds(fromPlay);
+    let last = fromPlay;
 
     const preload = (index: number) => {
       for (let i = 0; i < PRELOAD; i++) {
@@ -53,10 +62,11 @@ export function usePlayback() {
 
     const step = (now: number) => {
       const reading = readClock(clock, now);
-      if (reading.tick < last) { stopSounds(); stopSounds = sounds(reading.tick); }   // a loop came round
+      const tick = timelineTick(spans, reading.tick);
+      if (reading.tick < last) { stopSounds(); stopSounds = sounds(0); }   // a loop came round
       last = reading.tick;
-      if (reading.tick !== editorStore.getState().playhead) editorStore.getState().seek(reading.tick);
-      preload(frameIndexAt(frames, reading.tick));
+      if (tick !== editorStore.getState().playhead) editorStore.getState().seek(tick);
+      preload(frameIndexAt(frames, tick));
       if (reading.ended) { ended = true; editorStore.getState().pause(); return; }
       request = requestAnimationFrame(step);
     };
@@ -81,13 +91,13 @@ export function usePlayback() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Enter" || event.repeat || ownsKey(event.target)) return;
+      if (!enterPlays || event.key !== "Enter" || event.repeat || ownsKey(event.target)) return;
       event.preventDefault();
       togglePlay();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [enterPlays]);
 }
 
 export function togglePlay(): void {

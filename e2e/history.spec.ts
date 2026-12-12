@@ -6,7 +6,7 @@ test.beforeEach(async ({ studio }) => {
   await studio.open();
 });
 
-test("undo takes back the last picture, redo brings it back", async ({ studio }) => {
+test("undo takes back the last picture, redo brings it back @smoke", async ({ studio }) => {
   await studio.cameraOn();
   await expect(studio.undoButton()).toBeDisabled();
   await studio.takePictures(2);

@@ -269,6 +269,24 @@ export function describeRepositoryContract(name: string, setup: () => Promise<Re
       expect(await repository.getImage(theirs.frame.imageId)).toBeDefined();
     });
 
+    it("deletes everything: every project with all it holds", async () => {
+      const mine = await capture(project.id);
+      const other = createProject();
+      await repository.createProject(other);
+      const theirs = await capture(other.id);
+
+      await repository.deleteEverything();
+
+      expect(await repository.listProjects()).toEqual([]);
+      expect(await repository.loadProject(other.id)).toBeUndefined();
+      for (const picture of [mine, theirs]) {
+        expect(await repository.getImage(picture.frame.imageId)).toBeUndefined();
+        expect(await repository.getThumb(picture.frame.imageId)).toBeUndefined();
+      }
+      await repository.createProject(createProject({ name: "After" }));   // and works on as before
+      expect((await repository.listProjects()).map((p) => p.name)).toEqual(["After"]);
+    });
+
     describe("importProject (step 27)", () => {
       const animation = () => {
         const restored = createProject({ name: "Restored", now: 0 });

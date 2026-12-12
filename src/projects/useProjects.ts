@@ -6,7 +6,7 @@ import { appRepository } from "@/adapters/storage/appRepository";
 import { discardEmptyProjects } from "@/adapters/storage/projectSession";
 import { forgetAnimation } from "@/studio/remembered";
 import type { Project } from "@/core/model";
-import { renderCover } from "./cover";
+import { renderCover, thumbCover } from "./cover";
 
 // The cards' covers: drawn ones keyed by animation and version ("id:updatedAt"), thumbnails by
 // image id. Kept for the whole visit, so coming back to the page shows them straight away (only
@@ -35,21 +35,23 @@ export function useProjects(): ProjectList | null {
       const sizes = repository.projectSizes();
       const stale: string[] = [];   // covers of older versions, let go once the new list is on screen
       // Each cover drawn sharp from the first picture (renderCover), once per version of the
-      // animation (its id and when it last changed); the small thumbnail if that fails.
+      // animation (its id and when it last changed); the small thumbnail, cut the same way, if that fails.
       const entries = await Promise.all(projects.map(async (project) => {
         const key = `${project.id}:${project.updatedAt}`;
         if (covers.get(key)) return [project.id, key] as const;
         const drawn = await renderCover(project).catch((error) => { console.warn("Couldn't draw a cover", error); return null; });
-        if (drawn) {
+        const keep = (cacheKey: string, blob: Blob) => {
           const before = coverKeys.get(project.id);
-          if (before && before !== key) stale.push(before);   // the animation changed: its old cover goes
-          coverKeys.set(project.id, key);
-          covers.put(key, drawn);
-          return [project.id, key] as const;
-        }
+          if (before && before !== cacheKey) stale.push(before);   // the animation changed: its old cover goes
+          coverKeys.set(project.id, cacheKey);
+          covers.put(cacheKey, blob);
+          return [project.id, cacheKey] as const;
+        };
+        if (drawn) return keep(key, drawn);
+        const thumbKey = `${key}:thumb`;
+        if (covers.get(thumbKey)) return [project.id, thumbKey] as const;
         const thumb = await repository.getCover(project.id);
-        if (thumb && !covers.get(thumb.imageId)) covers.put(thumb.imageId, thumb.blob);
-        return [project.id, thumb?.imageId] as const;
+        return thumb ? keep(thumbKey, await thumbCover(project, thumb.blob)) : ([project.id, undefined] as const);
       }));
       const sizeOf = await sizes;
       if (mine === latest) setList({ projects, coverOf: Object.fromEntries(entries), sizeOf });

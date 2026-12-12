@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, type StorageWindow } from "./fixtures";
 
 // Storage safety (step 21): photos of deleted pictures are cleaned up once no undo can need them,
 // a full device gets a message instead of a silent failure, and past 80% the studio and the
@@ -7,8 +7,9 @@ import { expect, test } from "./fixtures";
 
 // How many photos are stored, straight from the app's IndexedDB.
 const storedImages = (page: Page) => page.evaluate(async () => {
-  const db = await new Promise<IDBDatabase>((resolve, reject) => { const open = indexedDB.open("stop-motion-studio"); open.onsuccess = () => resolve(open.result); open.onerror = () => reject(open.error); });
-  const count = await new Promise<number>((resolve, reject) => { const request = db.transaction("images").objectStore("images").count(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+  const { open, request } = (window as unknown as StorageWindow).storage;
+  const db = await open();
+  const count = await request(db.transaction("images").objectStore("images").count());
   db.close();
   return count;
 });
@@ -17,7 +18,7 @@ test.beforeEach(async ({ studio }) => {
   await studio.withoutCamera();
 });
 
-test("a deleted picture's photo stays for undo, and is cleaned up once the animation is left", async ({ studio, page }) => {
+test("a deleted picture's photo stays for undo, and is cleaned up once the animation is left @smoke", async ({ studio, page }) => {
   await studio.open();
   await studio.seedPictures(3);
   const url = page.url();

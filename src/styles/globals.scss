@@ -77,6 +77,9 @@ a { color: inherit; }
   outline-offset: 2px;
 }
 
+// Where a key that takes a picture parks the keyboard (parkKeyboard): the whole screen, no ring.
+[data-keyboard-home]:focus { outline: none; }
+
 // Show / hide by breakpoint: only hide, never set a "shown" display.
 .desktop-only { @include respond-to-max("tablet") { display: none; } }
 .mobile-only { @include respond-to("tablet") { display: none; } }

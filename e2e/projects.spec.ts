@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import { expect, test, type Projects, type Studio } from "./fixtures";
+import { expect, test, type Projects, type Studio, type StorageWindow } from "./fixtures";
 
 // A new animation with one picture (one without pictures isn't kept), then back home. Returns its id.
 async function newAnimationWithAPicture(projects: Projects, studio: Studio, page: Page): Promise<string> {
@@ -63,7 +63,7 @@ test("the intro puts down the title card by card, its burst a piece at a time, t
   await expect(settings).toBeVisible(played);
 });
 
-test("New animation opens the studio; it's listed once it has a picture, and an empty one isn't kept", async ({ projects, studio, page }) => {
+test("New animation opens the studio; it's listed once it has a picture, and an empty one isn't kept @smoke", async ({ projects, studio, page }) => {
   await studio.withoutCamera();
   await projects.open();
   await projects.newButton().click();
@@ -105,6 +105,42 @@ test("a card shows its first picture and how many there are", async ({ projects,
 
   await card.getByRole("link", { name: "Open My animation" }).click();
   await expect(studio.pictures()).toHaveCount(2);
+});
+
+test("a card's cover is only the safe zone, whole and centred in its box, dark grey round it", async ({ projects, studio }) => {
+  await studio.withoutCamera();
+  await studio.open();
+  await studio.seedPictures(1);
+  await studio.moveSafeZoneLine("Right", 640);          // the zone now 36 to 640 of 1280 wide, 680 tall: about square
+  await projects.open();
+  const card = projects.card("My animation");
+  const cover = card.locator(".cover img");
+  // The cover is the zone's shape (604 × 680), 640 wide: not the animation's 16:9.
+  await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && Math.round((img.naturalWidth / img.naturalHeight) * 100))).toBe(89);
+  await expect(card.locator(".cover")).toHaveCSS("background-color", "rgb(58, 61, 69)");   // the dark grey round it
+  await expect(card.locator(".cover .preview")).toHaveCSS("background-color", "rgb(58, 61, 69)");   // and round the playing preview, not the still cover showing through
+  await expect(cover).toHaveCSS("object-fit", "contain");                                  // whole, centred
+  await expect(cover).toHaveCSS("object-position", "50% 50%");
+  // and laid over the whole box, not taller than it (cut at the bottom)
+  const [picture, box] = await Promise.all([cover.boundingBox(), card.locator(".cover").boundingBox()]);
+  expect(picture!.y).toBeCloseTo(box!.y, 0);
+  expect(picture!.height).toBeCloseTo(box!.height, 0);
+});
+
+test("without its full-size photo, a card's cover is the small thumbnail cut the same way: only the safe zone", async ({ projects, studio, page }) => {
+  await studio.withoutCamera();
+  await studio.open();
+  await studio.seedPictures(1);
+  await studio.moveSafeZoneLine("Right", 640);          // about square, as above
+  await page.evaluate(async () => {                     // the photo gone (the timeline's thumbnail kept): the sharp cover can't be drawn
+    const { open, request } = (window as unknown as StorageWindow).storage;
+    const db = await open();
+    await request(db.transaction("images", "readwrite").objectStore("images").clear());
+    db.close();
+  });
+  await projects.open();
+  const cover = projects.card("My animation").locator(".cover img");
+  await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 && img.naturalWidth <= 160 && Math.round((img.naturalWidth / img.naturalHeight) * 10))).toBe(9);   // the thumbnail's size, the zone's shape
 });
 
 test("renaming keeps the new name after a reload, and blank names fall back", async ({ projects, studio, page }) => {
@@ -546,23 +582,50 @@ test("coming back from the studio, the intro doesn't play again; a reload plays 
 // The demo animations (public/demos/demos.zip): added on a browser's first visit, once.
 test.describe("demo animations", () => {
   test.use({ withDemos: true });
-  const DEMOS = ["Arlequin", "Names", "Paper animation"];
+  const DEMOS = ["Arlequin", "Arlequin (beta)", "Names", "Paper animation"];
 
   test("a first visit adds the demo animations, once: deleted, they don't come back", async ({ projects, page }) => {
     await projects.open();
     for (const name of DEMOS) await expect(projects.card(name)).toBeVisible({ timeout: 20_000 });   // their photos unpacked first
-    await expect(projects.cards()).toHaveCount(3);
+    await expect(projects.cards()).toHaveCount(4);
+    await expect(projects.cards().getByRole("button", { name: /^Rename / })).toHaveText(DEMOS);   // in this order
 
     await page.reload();
     await expect(projects.card("Names")).toBeVisible();
-    await expect(projects.cards()).toHaveCount(3);   // not added again
+    await expect(projects.cards()).toHaveCount(4);   // not added again
 
     await page.getByRole("button", { name: "Delete Names" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
-    await expect(projects.cards()).toHaveCount(2);   // deleted before the reload, not during it
+    await expect(projects.cards()).toHaveCount(3);   // deleted before the reload, not during it
     await page.reload();
     await expect(projects.card("Arlequin")).toBeVisible();
-    await expect(projects.cards()).toHaveCount(2);
+    await expect(projects.cards()).toHaveCount(3);
+  });
+
+  test("Clear browser storage, in Settings, deletes everything in this browser and keeps only the demo animations", async ({ projects, studio, page }) => {
+    await studio.withoutCamera();
+    await projects.open();
+    for (const name of DEMOS) await expect(projects.card(name)).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Delete Names" }).click();                     // a demo deleted,
+    await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+    await projects.newButton().click();                                                     // and one of their own
+    await page.waitForURL(/project=/);
+    await studio.seedPictures(1);
+    await projects.open();
+    await projects.rename("My animation", "Dino");
+    await expect(projects.cards()).toHaveCount(4);
+
+    await page.getByRole("button", { name: "Settings" }).click();
+    await page.getByRole("button", { name: "Clear browser storage" }).click();
+    await page.getByRole("button", { name: "Keep them" }).click();                         // asked first: no, nothing changes
+    await expect(projects.cards()).toHaveCount(4);
+    await page.getByRole("button", { name: "Clear browser storage" }).click();
+    await expect(page.getByText("Delete all 4 animations in this browser")).toBeVisible();
+    await page.getByRole("button", { name: "Delete everything" }).click();
+
+    await expect(projects.cards().getByRole("button", { name: /^Rename / })).toHaveText(DEMOS, { timeout: 20_000 });   // the demos back, all and only them
+    await page.reload();
+    await expect(projects.cards()).toHaveCount(4);   // and not added twice
   });
 
   test("while they're on their way, the page says so instead of \"No animations yet\"", async ({ projects, page }) => {
@@ -573,7 +636,7 @@ test.describe("demo animations", () => {
     await expect(page.getByRole("status").filter({ hasText: "Adding the demo animations…" })).toBeVisible();
     await expect(page.getByText(/No animations yet/)).toHaveCount(0);
     release();
-    await expect(projects.cards()).toHaveCount(3, { timeout: 20_000 });
+    await expect(projects.cards()).toHaveCount(4, { timeout: 20_000 });
     await expect(page.getByText("Adding the demo animations…")).toHaveCount(0);
   });
 
@@ -583,7 +646,8 @@ test.describe("demo animations", () => {
     await projects.open();
     await expect(projects.card("Names")).toBeVisible({ timeout: 20_000 });
     await expect(projects.card("Paper animation")).toBeVisible({ timeout: 20_000 });
-    await expect(projects.cards()).toHaveCount(2);
+    await expect(projects.card("Arlequin (beta)")).toBeVisible({ timeout: 20_000 });
+    await expect(projects.cards()).toHaveCount(3);
   });
 
   test("a demo opens in the studio with all its pictures", async ({ projects, studio, page }) => {
@@ -592,8 +656,17 @@ test.describe("demo animations", () => {
     await expect(projects.card("Arlequin")).toBeVisible({ timeout: 20_000 });
     await projects.card("Arlequin").getByRole("link", { name: "Open Arlequin" }).click();
     await expect(page).toHaveURL(/project=/);
+    await expect(studio.pictures()).toHaveCount(35);
+    await expect(page.locator(".safe-zone")).toHaveCount(1);   // backed up with its safe zone
+  });
+
+  test("a demo backed up with no safe zone opens with none", async ({ projects, studio, page }) => {
+    await studio.withoutCamera();
+    await projects.open();
+    await expect(projects.card("Arlequin (beta)")).toBeVisible({ timeout: 20_000 });
+    await projects.card("Arlequin (beta)").getByRole("link", { name: "Open Arlequin (beta)" }).click();
     await expect(studio.pictures()).toHaveCount(20);
-    await expect(page.locator(".safe-zone")).toHaveCount(0);   // backed up with no safe zone: none
+    await expect(page.locator(".safe-zone")).toHaveCount(0);
   });
 
   test("a backup from before the safe zone had four sides keeps its old band, as it exported then", async ({ projects, studio, page }) => {

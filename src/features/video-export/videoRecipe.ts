@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { exportVideo, videoFormat, type VideoFormat } from "@/adapters/export/videoExport";
 import { mixSounds } from "@/adapters/sound/sound";
 import { exportFileName, videoFrames } from "@/core/export";
-import { soundsOf, totalTicks } from "@/core/model";
+import { playSpans, soundsOf } from "@/core/model";
 import { projectExportRect } from "@/core/render";
 import { useEditor } from "@/store/useEditor";
 import { bitmaps } from "@/studio/media";
@@ -34,7 +34,7 @@ export function videoRecipe(format: VideoFormat): Omit<ExportRecipe, "deliver"> 
   return {
     make: async ({ project, frames, signal, onProgress }) => {
       const overlays = project.overlays ?? [];
-      const audio = await mixSounds(soundsOf(project), project.fps, totalTicks(frames));   // the sound row (step 29b)
+      const audio = await mixSounds(soundsOf(project), project.fps, playSpans(frames));   // the sound row (step 29b), skipped pictures' time cut as in the pictures
       return exportVideo({
         scene: { width: project.width, height: project.height, frames, overlays },
         rect: projectExportRect(project),

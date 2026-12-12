@@ -13,9 +13,9 @@ export type GifFrame = Segment & { delay: number };
 // The GIF's pictures: one per export segment (exportSegments: only where the screen changes).
 // Delays are rounded so they add up to the animation's real length (rounding each one alone
 // would drift: 3 ticks at 8 fps are 37.5 cs, which 38 + 38 + 38... would stretch).
-export function gifFrames(frames: readonly Pick<Frame, "hold">[], overlays: readonly Pick<Overlay, "id" | "start" | "length">[], fps: number): GifFrame[] {
+export function gifFrames(frames: readonly Pick<Frame, "hold" | "skipped">[], overlays: readonly Pick<Overlay, "id" | "start" | "length">[], fps: number): GifFrame[] {
   const cs = (tick: number) => Math.round((tick * 100) / fps);
-  return exportSegments(frames, overlays).map(({ tick, ticks }) => ({ tick, ticks, delay: cs(tick + ticks) - cs(tick) }));
+  return exportSegments(frames, overlays).map((segment) => ({ ...segment, delay: cs(segment.at + segment.ticks) - cs(segment.at) }));   // at: skipped time cut
 }
 
 // A share of the video's size (what's inside the safe zone), in percent, smallest first: 100 is the

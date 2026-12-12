@@ -56,6 +56,16 @@ export function forgetRetired(names: readonly string[], storage: (PreferenceStor
   } catch { /* storage blocked: nothing to forget */ }
 }
 
+// Forgets everything the studio remembers on this device (Settings' Clear browser storage): every key of
+// its own, nothing of other sites' or apps' on the same address.
+export function forgetEverything(storage: (PreferenceStorage & Pick<Storage, "length" | "key">) | null = browserStorage()): void {
+  try {
+    if (!storage) return;
+    const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((key): key is string => key !== null && key.startsWith(PREFIX));
+    for (const key of keys) storage.removeItem(key);
+  } catch { /* storage blocked: nothing to forget */ }
+}
+
 // The same setting for each animation, one entry per animation id ("view:<id>").
 export function definePreferenceFamily<T>(name: string, parse: (raw: unknown) => T | undefined): (id: string) => Preference<T> {
   return (id) => definePreference(`${name}:${id}`, parse);

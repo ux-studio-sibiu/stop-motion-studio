@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { appRepository } from "@/adapters/storage/appRepository";
 import { drawExportFrame, exportCanvases, exportSize } from "@/core/export/frame";
-import { frameIndexAt, overlaysOf, totalTicks, type Frame, type Project } from "@/core/model";
+import { frameIndexAt, overlaysOf, playLength, playSpans, timelineTick, type Frame, type Project } from "@/core/model";
 import { readClock, startClock } from "@/core/playback/clock";
 import { projectExportRect, type DrawableImage } from "@/core/render";
 import { COVER_WIDTH } from "./cover";
@@ -46,10 +46,11 @@ export function useCardPreview(project: Project) {
       if (stopped || !loaded || !element) return;
       const byId = new Map(loaded.frames.map((frame) => [frame.id, frame]));
       const frames = loaded.project.frameIds.flatMap((id): Frame[] => { const frame = byId.get(id); return frame ? [frame] : []; });
-      const total = totalTicks(frames);
+      const spans = playSpans(frames);   // as Play plays it: skipped pictures left out
+      const total = playLength(spans);
       if (frames.length < 2 || total < 2) return;   // one picture: the still cover already shows it
 
-      const rect = projectExportRect(loaded.project);
+      const rect = projectExportRect(loaded.project);   // inside the safe zone, as the cover
       Object.assign(element, exportSize(rect, COVER_WIDTH));
       const scene = { width: loaded.project.width, height: loaded.project.height, frames, overlays: overlaysOf(loaded.project) };
       const out = element.getContext("2d");
@@ -77,7 +78,7 @@ export function useCardPreview(project: Project) {
       let shown = -1;
       const step = (now: number) => {
         if (stopped) return;
-        const { tick } = readClock(clock, now);
+        const tick = timelineTick(spans, readClock(clock, now).tick);
         // A picture not opened yet: keep the one before on screen until it is.
         if (tick !== shown && opened.has(frames[frameIndexAt(frames, tick)]?.imageId ?? "")) {
           drawExportFrame(canvases, scene, images, tick, rect);

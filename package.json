@@ -13,10 +13,13 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:dev": "playwright test --config playwright.dev.config.ts --project=chromium",
+    "test:e2e:smoke": "playwright test --config playwright.dev.config.ts --project=chromium --grep @smoke",
+    "test:changed": "node scripts/test-changed.mjs",
     "test:e2e:all": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
-    "sync:cardboard": "node scripts/sync-cardboard-letters.mjs"
+    "sync:cardboard": "node scripts/sync-cardboard-letters.mjs",
+    "demos": "node scripts/build-demos.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

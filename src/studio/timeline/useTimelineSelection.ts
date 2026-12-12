@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { selectRange, toggleInSelection } from "@/core/model";
+import { selectRange, stepAlong, toggleInSelection } from "@/core/model";
 import { editorStore } from "@/store/useEditor";
 
 // Selecting pictures on the timeline. A click selects one, Shift+click a range from the anchor
 // (where the range started), Ctrl/Cmd+click adds or removes one. The focus is the end that moves
 // (arrow keys, the screen reader's "current" picture). The selection can also change from
 // elsewhere (a capture or an undo selects pictures), so both fall back to the selection's end.
-export function useTimelineSelection(order: readonly string[], selection: readonly string[]) {
+// `skipped`: pictures left out of playing (Frame.skipped), which the arrow keys step over too.
+export function useTimelineSelection(order: readonly string[], selection: readonly string[], skipped: (id: string) => boolean = () => false) {
   const [cursor, setCursor] = useState<{ anchor: string; focus: string } | null>(null);
   const focusId = cursor && selection.includes(cursor.focus) ? cursor.focus : selection.at(-1);
   const anchorId = cursor && selection.includes(cursor.anchor) ? cursor.anchor : focusId;
@@ -19,14 +20,11 @@ export function useTimelineSelection(order: readonly string[], selection: readon
   const toggle = (id: string) => { select(toggleInSelection(order, selection, id)); setCursor({ anchor: id, focus: id }); };
   const selectAll = () => { if (order.length) { select(order); setCursor({ anchor: order[0], focus: order[order.length - 1] }); } };
 
-  // Arrow keys: one along, stopping at the ends. Previous / next buttons: one along, round to
-  // the other end. With nothing selected, forwards starts at the first picture, backwards at the last.
+  // Arrow keys: one along, over skipped pictures, stopping at the ends (stepAlong); `wrap`: round
+  // to the other end. With nothing selected, forwards starts at the first picture, backwards at the last.
   const moveFocus = (direction: -1 | 1, { wrap = false, extend = false } = {}) => {
-    if (order.length === 0) return;
-    const current = focusId ? order.indexOf(focusId) : -1;
-    const target = current < 0 ? (direction > 0 ? 0 : order.length - 1)
-      : wrap ? (current + direction + order.length) % order.length
-      : Math.min(order.length - 1, Math.max(0, current + direction));
+    const target = stepAlong(order, focusId ? order.indexOf(focusId) : -1, direction, skipped, wrap);
+    if (target < 0) return;
     if (extend) extendTo(order[target]); else selectOnly(order[target]);
   };
 

@@ -6,6 +6,9 @@ import { centredZone, createFrame, createSoundClip } from "@/core/model";
 import { mixSounds } from "@/adapters/sound/sound";
 import { zoneRect, type DrawableImage } from "@/core/render";
 
+// The whole animation playing, `ticks` long (nothing skipped).
+const whole = (ticks: number) => [{ start: 0, end: ticks }];
+
 const bandRect = (size: { width: number; height: number }, margin: number) => zoneRect(size, centredZone(size, margin));   // the safe zone as a band all round
 
 // The video pipeline in Chromium: the page draws, WebCodecs encodes, and the file is read back
@@ -70,7 +73,7 @@ describe("exportVideo", () => {
   it("carries the sound row as an audio track, where the browser can encode one, and stays as long", async () => {
     const options = setup([1, 8, 3]);   // 1.5 s
     const format = (await videoFormat(options.rect))!;
-    const audio = await mixSounds([createSoundClip("cartoon/boing", 4)], 8, 12);
+    const audio = await mixSounds([createSoundClip("cartoon/boing", 4)], 8, whole(12));
     expect(audio).not.toBeNull();
     const blob = await exportVideo({ ...options, format, audio });
     using input = new Input({ formats: ALL_FORMATS, source: new BlobSource(blob) });

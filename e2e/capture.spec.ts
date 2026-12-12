@@ -11,7 +11,7 @@ test.skip(({ browserName }) => browserName !== "chromium", "Touch emulation (isM
 
 const strip = (page: Page) => page.getByRole("listbox", { name: "Pictures" });
 
-test("a touch screen opens the capture view; the camera takes pictures, newest at the end of the strip, after a reload too", async ({ studio, page }) => {
+test("a touch screen opens the capture view; the camera takes pictures, newest at the end of the strip, after a reload too @smoke", async ({ studio, page }) => {
   await studio.open();
   await expect(page.getByRole("tab", { name: "Camera" })).toHaveCount(0);   // not the full studio
   const take = page.getByRole("button", { name: "Take a picture" });
@@ -27,6 +27,36 @@ test("a touch screen opens the capture view; the camera takes pictures, newest a
   await expect(studio.picture(3)).toBeInViewport();   // the newest in view
 
   await page.reload();
+  await expect(studio.pictures()).toHaveCount(3);
+});
+
+test("a wireless remote takes pictures: a clicker's Tab or Page Down, a phone camera remote's Enter or Volume Up", async ({ studio, page }) => {
+  await studio.open();
+  const take = page.getByRole("button", { name: "Take a picture" });
+  const turnOn = page.getByRole("button", { name: "Turn on camera" });
+  await expect(turnOn.or(take)).toBeVisible();
+  if (await turnOn.isVisible()) await turnOn.click();
+  await expect(take).toBeEnabled({ timeout: 15_000 });
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());   // as after a tap on the stage: nothing has the keyboard
+  let count = 0;
+  for (const key of ["Tab", "PageDown", "Enter", "AudioVolumeUp"]) {
+    await page.keyboard.press(key);
+    await expect(studio.pictures()).toHaveCount(++count);
+    await expect(take).toBeEnabled();   // ready for the next
+  }
+  await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0);   // Enter took a picture, it didn't play
+});
+
+test("with the camera off, a remote's keys are left to the screen: Enter presses the button just tapped", async ({ studio, page }) => {
+  await studio.withoutCamera();
+  await studio.open();
+  await studio.seedPictures(3);
+  await page.getByRole("button", { name: "Play" }).click();
+  await page.getByRole("button", { name: "Pause" }).click();   // tapped: Play has the keyboard
+  await expect(page.getByRole("button", { name: "Play" })).toBeFocused();
+  await page.keyboard.press("Enter");                   // no camera to take a picture: Enter is the button's
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeFocused();   // the keyboard wasn't taken away
   await expect(studio.pictures()).toHaveCount(3);
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanSoundClip, clipTicks, createSoundClip, moveSoundClip, resizeSoundClip, sameSounds, soundLanes, soundTicks, soundsFrom, soundsOf, withSoundClip, type SoundClip } from ".";
+import { cleanSoundClip, clipTicks, createSoundClip, moveSoundClip, resizeSoundClip, sameSounds, soundLanes, soundTicks, soundsFrom, soundsInPlay, soundsOf, withSoundClip, type SoundClip } from ".";
 
 const clip = (id: string, start: number, sound = "cartoon/boing", volume = 1): SoundClip => ({ id, start, sound, volume });
 
@@ -83,5 +83,34 @@ describe("sound clips", () => {
       { clip: long, delay: 0, offset: 0.25, duration: 2.25 },
     ]);
     expect(soundsFrom([cut], 4, 32, 8, seconds)).toEqual([]);   // over at 0.5 s, though its sound goes on
+  });
+});
+
+describe("soundsInPlay (skipped pictures cut, as Play and the video do)", () => {
+  const two = (clip: SoundClip) => (clip.sound === "long" ? 10 : 2);   // a 10 s sound and 2 s ones
+  // At 8 fps: plays 0-8 and 16-24 (a skipped picture from 8 to 16).
+  const spans = [{ start: 0, end: 8 }, { start: 16, end: 24 }];
+
+  it("cuts a sound going into the skipped time where it starts, and goes on with it after, from part-way", () => {
+    const long = { ...createSoundClip("long", 0) };
+    expect(soundsInPlay([long], spans, 8, two)).toEqual([
+      { clip: long, delay: 0, offset: 0, duration: 1 },   // cut at 1 s, where the skipped picture starts
+      { clip: long, delay: 1, offset: 2, duration: 8 },   // then from 2 s into it, right after
+    ]);
+  });
+
+  it("moves a sound after the cut earlier by the cut time, and leaves out one only in the skipped time", () => {
+    const after = createSoundClip("pop", 20);     // at 2.5 s on the timeline
+    const inside = createSoundClip("pop", 10);    // starts in the skipped picture (1.25 s to 3.25 s): its rest plays after the cut
+    const [first, second] = soundsInPlay([after, inside], spans, 8, two);
+    expect(first).toEqual({ clip: inside, delay: 1, offset: 0.75, duration: 1.25 });   // the rest of it, after the cut
+    expect(second).toEqual({ clip: after, delay: 1.5, offset: 0, duration: 2 });       // 2.5 s less the cut second
+    const gone = createSoundClip("pop", 9);       // 1.125 s to 3.125 s, all inside a cut from 1 s to 4 s
+    expect(soundsInPlay([gone], [{ start: 0, end: 8 }, { start: 32, end: 40 }], 8, two)).toEqual([]);   // ended inside the cut
+  });
+
+  it("is soundsFrom from the start when nothing is skipped", () => {
+    const clips = [createSoundClip("pop", 3), createSoundClip("long", 0)];
+    expect(soundsInPlay(clips, [{ start: 0, end: 24 }], 8, two)).toEqual(soundsFrom(clips, 0, 24, 8, two));
   });
 });

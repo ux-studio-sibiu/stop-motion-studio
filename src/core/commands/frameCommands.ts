@@ -168,3 +168,16 @@ export function setHold(projectId: string, changes: readonly { id: string; from:
     undo: apply("from"),
   };
 }
+
+// Skipping pictures, or bringing them back: left out of playing and the arrow keys (Frame.skipped),
+// still on the timeline. One step for all of them; undo puts each back as it was.
+export function setSkipped(projectId: string, changes: readonly { id: string; from: boolean; to: boolean }[]): Command {
+  const write = (pick: "from" | "to") => async (repository: ProjectRepository) => {
+    if (changes.length === 0 || changes.every(({ from, to }) => from === to)) throw new Error("Nothing changed.");
+    await repository.updateFrames(projectId, changes.map((change) => ({ id: change.id, skipped: change[pick] })));
+    return {};
+  };
+  const skipping = changes.some((change) => change.to);
+  const pictures = changes.length > 1 ? ` (${changes.length} pictures)` : "";
+  return { label: (skipping ? "Skip picture" : "Play picture again") + pictures, do: write("to"), undo: write("from") };
+}

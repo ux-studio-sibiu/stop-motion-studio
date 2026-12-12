@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asBoolean, asNumber, asObject, asOneOf, asString, asStringList, asTimelineView, definePreference, definePreferenceFamily, forgetRetired, PREFIX, type PreferenceStorage } from "@/adapters/preferences/preferences";
+import { asBoolean, asNumber, asObject, asOneOf, asString, asStringList, asTimelineView, definePreference, definePreferenceFamily, forgetEverything, forgetRetired, PREFIX, type PreferenceStorage } from "@/adapters/preferences/preferences";
 
 function memoryStorage(): PreferenceStorage & Pick<Storage, "length" | "key"> & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -77,6 +77,21 @@ describe("parsers", () => {
     expect(asTimelineView({ zoom: 200 })).toEqual({ zoom: 200, scrollSeconds: 0 });
     expect(asTimelineView({ zoom: 200, scrollSeconds: -3 })).toEqual({ zoom: 200, scrollSeconds: 0 });
     for (const junk of [null, [], { zoom: "big" }, { zoom: 0 }, { zoom: -5 }]) expect(asTimelineView(junk)).toBeUndefined();
+  });
+});
+
+describe("forgetEverything", () => {
+  it("removes every key of the studio's, and only those", () => {
+    const storage = memoryStorage();
+    for (const name of ["camera", "view:a1", "demos-added", "design-system-tweaks"]) storage.data.set(PREFIX + name, "1");
+    storage.data.set("someone-else:camera", "1");
+    forgetEverything(storage);
+    expect([...storage.data.keys()]).toEqual(["someone-else:camera"]);
+  });
+
+  it("does nothing when storage is blocked or missing", () => {
+    expect(() => forgetEverything({ ...broken, length: 1, key: () => { throw new Error("blocked"); } })).not.toThrow();
+    expect(() => forgetEverything(null)).not.toThrow();
   });
 });
 

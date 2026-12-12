@@ -128,7 +128,7 @@ export function sameAdjust(a: Adjust, b: Adjust): boolean {
 export function sameFrame(a: Frame, b: Frame): boolean {
   const ta = a.transform;
   const tb = b.transform;
-  return a.id === b.id && a.projectId === b.projectId && a.imageId === b.imageId && a.hold === b.hold && Boolean(a.empty) === Boolean(b.empty)
+  return a.id === b.id && a.projectId === b.projectId && a.imageId === b.imageId && a.hold === b.hold && Boolean(a.empty) === Boolean(b.empty) && Boolean(a.skipped) === Boolean(b.skipped)
     && ta.x === tb.x && ta.y === tb.y && ta.scale === tb.scale && ta.rotation === tb.rotation && ta.flipX === tb.flipX && ta.flipY === tb.flipY
     && sameAdjust(a.adjust, b.adjust) && sameElements(a.elements ?? [], b.elements ?? []);
 }

@@ -25,6 +25,9 @@ export interface ProjectRepository {
   updateProject(id: string, changes: ProjectChanges): Promise<Project>;
   // The project with all its frames, pictures, thumbnails and recordings.
   deleteProject(id: string): Promise<void>;
+  // Every project, frame, picture, thumbnail and recording, also any left without a project
+  // (Settings' Clear browser storage).
+  deleteEverything(): Promise<void>;
   // A whole animation at once (restoring a backup, step 27): the project, its frames, pictures and
   // thumbnails (and recordings), all saved or, if anything is wrong, none. Fails if the project exists already, or a
   // frame belongs to another project or shows a picture that isn't given.
@@ -70,7 +73,7 @@ export type ImportedProject = { project: Project; frames: Frame[]; images: Store
 export type ProjectChanges = Partial<Pick<Project, "name" | "width" | "height" | "fps" | "frameIds" | "safeZone" | "overlays" | "sounds">>;
 
 // What can change on a frame after it's made. The id says which frame.
-export type FrameChanges = { id: string } & Partial<Pick<Frame, "hold" | "transform" | "adjust" | "elements">>;
+export type FrameChanges = { id: string } & Partial<Pick<Frame, "hold" | "transform" | "adjust" | "elements" | "skipped">>;
 
 // A frame taken out of the order, and the index it had there.
 export type RemovedFrame = { frame: Frame; index: number };

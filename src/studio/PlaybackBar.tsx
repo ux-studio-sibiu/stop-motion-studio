@@ -76,7 +76,6 @@ function VideoSize() {
   return (
     <div className="option video-size">
       <span>Video size: <strong>{inside.width} × {inside.height}</strong></span>
-      <span className="hint">Hold Shift and drag the dotted lines on the stage to change it.</span>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { CopyPlus, Maximize2, Minimize2, Plus, Trash2, ZoomIn, ZoomOut } from "lucide-react";
-import { formatSeconds, formatTicks, inOrder, objectLabel, neighbourAfterDelete, pxPerTick, rulerScale, ticksToSeconds, totalTicks } from "@/core/model";
+import { formatSeconds, formatTicks, inOrder, objectLabel, neighbourAfterDelete, pxPerTick, rulerScale, ticksToSeconds, totalTicks, type Frame } from "@/core/model";
 import { MAX_TIMELINE_ZOOM, MIN_TIMELINE_ZOOM, selectedOverlayId, withPreview } from "@/store/editorStore";
 import { editorStore, useEditor, useShownFrames, useShownOverlays } from "@/store/useEditor";
 import { deleteOverlay, duplicateOverlayById, type SaveOverlays } from "../overlayEditing";
@@ -26,6 +26,7 @@ type TimelineProps = {
   onDelete: (frameIds: readonly string[]) => void;
   onDuplicate: (frameIds: readonly string[]) => void;
   onResize: (changes: HoldChange[]) => Promise<boolean>;
+  onSkip: (changes: { id: string; from: boolean; to: boolean }[]) => void;   // the tick on a picture: left out of playing
   onReorder: (before: string[], after: string[], moved: string[]) => void;
   onNudge: (moved: string[], direction: -1 | 1) => void;   // Ctrl+arrow: one place along, from the saved order
   onOverlays: SaveOverlays;   // the overlay track's changes (step 24)
@@ -46,7 +47,7 @@ type TimelineProps = {
 //   OverlayTrack          the objects that live in time, under the pictures (step 24)
 //   SoundTrack            the sounds in time, the bottom row (step 29b)
 //   LayersMenu            which of those two rows show, remembered
-export function Timeline({ onDelete, onDuplicate, onResize, onReorder, onNudge, onOverlays, onSounds, onAddEmpty, addPhotos, undoRedo }: TimelineProps) {
+export function Timeline({ onDelete, onDuplicate, onResize, onSkip, onReorder, onNudge, onOverlays, onSounds, onAddEmpty, addPhotos, undoRedo }: TimelineProps) {
   const shown = useShownFrames();   // with any move, brightness or object change not saved yet, for the thumbnails
   const holdPreview = useEditor((state) => state.holdPreview);
   const frames = useMemo(() => withPreview(shown, "hold", holdPreview), [shown, holdPreview]);   // and any resize in progress
@@ -78,7 +79,15 @@ export function Timeline({ onDelete, onDuplicate, onResize, onReorder, onNudge, 
   // animation still shows its first second, and the scroll never grows by more than one label.
   const labels = Array.from({ length: Math.max(1, Math.ceil(seconds / labelSeconds)) + 1 }, (_, i) => i * labelSeconds);
 
-  const select = useTimelineSelection(order, selection);
+  const skippedIds = useMemo(() => new Set(frames.filter((frame) => frame.skipped).map((frame) => frame.id)), [frames]);
+  const select = useTimelineSelection(order, selection, (id) => skippedIds.has(id));
+  // The tick on a picture: skips it (left out of playing and the arrow keys), or brings it back;
+  // on a selected picture, every selected one goes the same way.
+  const toggleSkip = (frame: Frame) => {
+    const ids = selection.includes(frame.id) ? inOrder(order, selection) : [frame.id];
+    const to = !frame.skipped;
+    onSkip(ids.map((id) => ({ id, from: skippedIds.has(id), to })));
+  };
   const reorder = useReorder(frames, selection, tickWidth, scroller, track, onReorder);
 
   const onPick = useStableCallback((id: string, event: MouseEvent) => {
@@ -219,8 +228,9 @@ export function Timeline({ onDelete, onDuplicate, onResize, onReorder, onNudge, 
             return (
               <TimelineFrame key={frame.id} frame={frame} number={index + 1} width={frame.hold * tickWidth} selected={isSelected} onStage={Boolean(overlay) && selected.has(frame.id)} dragging={dragged.has(frame.id)} onPick={onPick} onPress={onPress}>
                 {/* Only when there's something to show: no children keeps the picture memoised. */}
-                {isSelected || grabbed ? (
+                {isSelected || grabbed || frame.skipped ? (
                   <>
+                    {(isSelected || frame.skipped) && !grabbed && <input type="checkbox" className="skip-box" checked={frame.skipped === true} aria-label={`Skip picture ${index + 1} when playing`} title="Skip when playing (the arrow keys skip it too)" onChange={() => toggleSkip(frame)} onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()} />}
                     {isSelected && <span className="grip" aria-hidden="true" title="Drag to make it shorter or longer ([ and ] keys)" onPointerDown={(event) => resize.onGripDown(frame.id, event)} onPointerMove={resize.onGripMove} onPointerUp={(event) => resize.onGripUp(frame.id, event)} onPointerCancel={resize.cancel} onClick={(event) => event.stopPropagation()} />}
                     {grabbed && <span className="hold-bubble" role="status">{formatTicks(frame.hold, fps)}</span>}
                   </>

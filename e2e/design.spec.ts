@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // The design system page (Part 8b): a utility page, so one check only (the user's call): it renders
 // every section without errors. What the specimens look like is checked by eye.
 
-test("the design system page shows every section, with no errors", async ({ page }) => {
+test("the design system page shows every section, with no errors @smoke", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });

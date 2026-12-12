@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inOrder, insertIndexAfter, selectRange, shownIndex, toggleInSelection } from "@/core/model";
+import { inOrder, insertIndexAfter, selectRange, shownIndex, stepAlong, toggleInSelection } from "@/core/model";
 
 const order = ["a", "b", "c", "d", "e"];
 
@@ -50,5 +50,30 @@ describe("shownIndex", () => {
     expect(shownIndex(["a", "b", "c"], [])).toBe(2);
     expect(shownIndex(["a", "b"], ["gone"])).toBe(1);
     expect(shownIndex([], [])).toBe(-1);
+  });
+});
+
+describe("stepAlong (the arrow keys)", () => {
+  const order = ["a", "b", "c", "d", "e"];
+  const skipped = (id: string) => id === "b" || id === "c";
+
+  it("steps over skipped pictures, both ways", () => {
+    expect(stepAlong(order, 0, 1, skipped)).toBe(3);   // a → d
+    expect(stepAlong(order, 3, -1, skipped)).toBe(0);  // d → a
+    expect(stepAlong(order, 3, 1, skipped)).toBe(4);
+  });
+
+  it("stops at the last picture along, or goes round with wrap", () => {
+    expect(stepAlong(order, 4, 1, skipped)).toBe(4);
+    expect(stepAlong(order, 4, 1, skipped, true)).toBe(0);
+    expect(stepAlong(["b", "a"], 1, -1, skipped)).toBe(1);   // only skipped ones before it: stays
+  });
+
+  it("from a skipped picture, or from none, goes to the nearest that plays", () => {
+    expect(stepAlong(order, 1, 1, skipped)).toBe(3);
+    expect(stepAlong(order, 2, -1, skipped)).toBe(0);
+    expect(stepAlong(order, -1, 1, skipped)).toBe(0);
+    expect(stepAlong(order, -1, -1, skipped)).toBe(4);
+    expect(stepAlong(["b", "c"], -1, 1, skipped)).toBe(-1);   // all skipped: nowhere to go
   });
 });

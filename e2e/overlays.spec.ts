@@ -39,7 +39,7 @@ async function dragBy(page: Page, at: { x: number; y: number }, dx: number) {
   await page.mouse.up();
 }
 
-test("dropped on the track, an object shows over the pictures in its time and not the others", async ({ studio, page }) => {
+test("dropped on the track, an object shows over the pictures in its time and not the others @smoke", async ({ studio, page }) => {
   await dropShape(page, studio, 2);   // from picture 3
   await expect(bar(page)).toHaveAccessibleName("Rectangle, from 0.25 s to 0.88 s");
   await expect(studio.picture(3)).toHaveAttribute("aria-current", "true");   // the stage went to where it starts

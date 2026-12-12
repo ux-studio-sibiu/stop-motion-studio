@@ -36,3 +36,22 @@ export function insertIndexAfter(order: readonly string[], selection: readonly s
   const last = order.findLastIndex((id) => selected.has(id));
   return last < 0 ? order.length : last + 1;
 }
+
+// The arrow keys' walk along the timeline (and the previous / next buttons'): from picture
+// `current` (-1: none), the next one along that isn't skipped (Frame.skipped). With nothing
+// current, forwards starts at the first, backwards at the last. `wrap`: past an end, round to the
+// other; otherwise it stops at the last one along. -1 when no picture can be reached.
+export function stepAlong(order: readonly string[], current: number, direction: -1 | 1, skipped: (id: string) => boolean, wrap = false): number {
+  const count = order.length;
+  if (count === 0) return -1;
+  let index = current < 0 ? (direction > 0 ? -1 : count) : current;
+  for (let i = 0; i < count; i++) {
+    index += direction;
+    if (index < 0 || index >= count) {
+      if (!wrap) break;
+      index = (index + count) % count;
+    }
+    if (!skipped(order[index])) return index;
+  }
+  return current >= 0 && current < count ? current : -1;
+}

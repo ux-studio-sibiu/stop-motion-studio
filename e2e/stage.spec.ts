@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 // The stage (step 15): the live camera while it's on; with it off, the selected picture (or the
 // last one), drawn by the renderer.
 
-test("with the camera off, the stage shows the selected picture, drawn from the saved photo", async ({ studio, page }) => {
+test("with the camera off, the stage shows the selected picture, drawn from the saved photo @smoke", async ({ studio, page }) => {
   await studio.withoutCamera();
   await studio.open();
   await studio.seedPictures(2);

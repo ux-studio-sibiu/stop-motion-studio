@@ -95,3 +95,22 @@ export function soundsFrom(clips: readonly SoundClip[], from: number, until: num
     .map(({ clip, at, length }) => { const offset = Math.max(0, now - at); return { clip, delay: Math.max(0, at - now), offset, duration: length - offset }; })
     .sort((a, b) => a.delay - b.delay);
 }
+
+// What to play for the animation as Play and the video play it, skipped pictures left out
+// (playSpans): each stretch that plays brings the sounds going in it, from part-way if they started
+// before, cut where it ends; the last one's may run on past the end (the player fades them out).
+// Delays are seconds into what plays, the cut time left out.
+export function soundsInPlay(clips: readonly SoundClip[], spans: readonly { start: number; end: number }[], fps: number, seconds: (clip: SoundClip) => number): ScheduledSound[] {
+  const scheduled: ScheduledSound[] = [];
+  let played = 0;   // seconds of the spans before this one
+  for (const [index, span] of spans.entries()) {
+    const length = (span.end - span.start) / fps;
+    const last = index === spans.length - 1;
+    for (const sound of soundsFrom(clips, span.start, span.end, fps, seconds)) {
+      const duration = last ? sound.duration : Math.min(sound.duration, length - sound.delay);
+      if (duration > 0) scheduled.push({ ...sound, delay: played + sound.delay, duration });
+    }
+    played += length;
+  }
+  return scheduled.sort((a, b) => a.delay - b.delay);
+}

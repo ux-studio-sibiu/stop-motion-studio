@@ -13,6 +13,14 @@ import { test as base, expect, type Locator, type Page } from "@playwright/test"
 // chosen yet, where an animation starts at its pictures' true shape (useTimelineView).
 export type StudioOptions = { fakeCamera: "device" | "script"; withDemos: boolean; startZoom: number | null };
 
+// The app's IndexedDB, for tests that read or change storage directly (inside page.evaluate):
+// `const { open, request } = (window as unknown as StorageWindow).storage;`. Installed on every page.
+export type StorageWindow = { storage: { open: () => Promise<IDBDatabase>; request: <T>(r: IDBRequest<T>) => Promise<T> } };
+function installStorage() {
+  const request = <T,>(r: IDBRequest<T>) => new Promise<T>((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+  (window as unknown as StorageWindow).storage = { open: () => request(indexedDB.open("stop-motion-studio")), request };
+}
+
 // A page object for the studio: the things a test does, named the way a child would say
 // them. Tests read like the flow they check, and when the UI changes, only this file changes.
 export class Studio {
@@ -97,8 +105,8 @@ export class Studio {
         ctx.fillRect(width * 0.2, height * 0.3, width * 0.15, height * 0.25);
         return canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 });
       };
-      const request = <T,>(r: IDBRequest<T>) => new Promise<T>((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
-      const db = await request(indexedDB.open("stop-motion-studio"));
+      const { open, request } = (window as unknown as StorageWindow).storage;
+      const db = await open();
       const project = await request(db.transaction("projects").objectStore("projects").get(projectId));
       const records = [];
       const shared = onePhoto ? { image: await jpeg(1280, 720, 0), thumb: await jpeg(160, 90, 0) } : null;
@@ -320,6 +328,7 @@ export const test = base.extend<StudioOptions & { studio: Studio; projects: Proj
   startZoom: [160, { option: true }],
 
   page: async ({ page, withDemos, startZoom }, use) => {
+    await page.addInitScript(installStorage);
     if (!withDemos) await page.addInitScript(() => { try { localStorage.setItem("stop-motion-studio:demos-added", "true"); } catch { /* no storage */ } });
     // Only if none is there: a zoom the test chose since stays.
     if (startZoom !== null) await page.addInitScript((zoom) => { try { if (!localStorage.getItem("stop-motion-studio:timeline-zoom")) localStorage.setItem("stop-motion-studio:timeline-zoom", String(zoom)); } catch { /* no storage */ } }, startZoom);

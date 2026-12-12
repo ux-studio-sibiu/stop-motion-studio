@@ -66,6 +66,10 @@ export function createDexieRepository(db: StudioDb, now: () => number = Date.now
       ]);
     }),
 
+    deleteEverything: () => db.transaction("rw", all, async () => {
+      await Promise.all(all.map((table) => table.clear()));
+    }),
+
     importProject: ({ project, frames, images, thumbs, recordings = [] }) => db.transaction("rw", all, async () => {
       const pictures = new Set(images.map((image) => image.id));
       if (frames.some((frame) => frame.projectId !== project.id || !pictures.has(frame.imageId))) throw new Error("A frame belongs to another project, or its picture is missing.");

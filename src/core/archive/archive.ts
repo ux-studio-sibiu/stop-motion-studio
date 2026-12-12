@@ -34,7 +34,7 @@ export const ARCHIVE_LIMITS = {
 
 export type ArchiveImage = { id: string; file: string; width: number; height: number; thumb?: string };   // thumb: its thumbnail's file, when the archive has one
 export type ArchiveRecording = { id: string; file: string; name: string; seconds: number; type: string };   // type: the audio's own (audio/webm, audio/mp4...)
-export type ArchiveFrame = { image: string; hold: number; transform: Transform; adjust: Frame["adjust"]; elements: Element[]; empty?: boolean };   // empty: a see-through picture
+export type ArchiveFrame = { image: string; hold: number; transform: Transform; adjust: Frame["adjust"]; elements: Element[]; empty?: boolean; skipped?: boolean };   // empty: a see-through picture; skipped: left out of playing
 export type ArchiveManifest = {
   format: typeof ARCHIVE_FORMAT;
   version: number;
@@ -61,7 +61,7 @@ export function archiveManifest(project: Project, frames: readonly Frame[], imag
     version: ARCHIVE_VERSION,
     schemaVersion: project.schemaVersion,
     project: { name: project.name, width: project.width, height: project.height, fps: project.fps, ...(project.safeZone ? { safeZone: project.safeZone } : {}), safeMargin: project.safeMargin, overlays: project.overlays ?? [], sounds: project.sounds ?? [], createdAt: project.createdAt, updatedAt: project.updatedAt },
-    frames: ordered.map((frame) => ({ image: frame.imageId, hold: frame.hold, transform: frame.transform, adjust: frame.adjust, elements: frame.elements ?? [], ...(frame.empty ? { empty: true } : {}) })),
+    frames: ordered.map((frame) => ({ image: frame.imageId, hold: frame.hold, transform: frame.transform, adjust: frame.adjust, elements: frame.elements ?? [], ...(frame.empty ? { empty: true } : {}), ...(frame.skipped ? { skipped: true } : {}) })),
     images: images.filter((image) => used.has(image.id)).map(({ id, width, height, thumb }) => ({ id, file: imageFile(id), width, height, ...(thumb ? { thumb: thumbFile(id) } : {}) })),
     ...(recordings.length ? { recordings: recordings.map(({ id, name, seconds, type }) => ({ id, file: recordingFile(id), name, seconds, type })) } : {}),
   };
@@ -135,6 +135,7 @@ export function readManifest(raw: unknown, { files, now = Date.now(), makeId = n
       adjust: clampAdjust(record(frame.adjust) ?? {}),
       elements: list(frame.elements, ARCHIVE_LIMITS.objects).flatMap((element) => cleanElement(element) ?? []),
       ...(frame.empty === true ? { empty: true } : {}),
+      ...(frame.skipped === true ? { skipped: true } : {}),
     };
   });
 

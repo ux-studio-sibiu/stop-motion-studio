@@ -5,6 +5,15 @@ Plan: `PLAN.md`. Order of work: `ROADMAP.md`. Notes for each finished step: `pub
 
 ## Tests are part of every change
 
+**Run tests with `npm run test:changed -- <the files you changed>`** (`scripts/test-changed.mjs`).
+It runs only what covers those files: the unit and browser tests that import them (Vitest's
+`related`), the e2e specs mapped to their area (its `AREAS` list, the machine copy of the spec
+list below), and for shared code (`Studio.tsx`, the store, `e2e/fixtures.ts`) the **smoke group**:
+one main-flow test per spec (`@smoke`, `npm run test:e2e:smoke`, about 20 tests), not every spec
+whole. `-- --dry` says what it would run. Pass the files of the change at hand: with no files it
+takes everything uncommitted, which after a long session is nearly all of it. A new spec or a moved
+file updates `AREAS`; a new spec tags its main-flow test `@smoke`.
+
 This overrides the workspace `fast-iteration` rule for logic in this repo: styling and markup stay
 fast, logic is never "trust the edit".
 
@@ -28,7 +37,7 @@ fast, logic is never "trust the edit".
   - `history.spec`: undo and redo; `playback.spec`: playing; `persistence.spec`: reloads and the
     load gate; `projects.spec`: the projects page, backup and restore, the demo animations; `storage.spec`: clean-up, full storage, the 80% warning; `objects.spec`: the Objects tab, speech bubbles, text and shapes; `overlays.spec`: the overlay track, objects in time; `draw.spec`: the Draw tab, free drawing; `export.spec`: Save as GIF and Save as video (the files, their size and timing, the video's sound); `photos.spec`: adding photos from the computer (Add photos, dropping them); `sounds.spec`: the Sounds tab, the sound row, sounds while playing, the timeline's Layers menu, recording a sound; `capture.spec`: the capture view for phones and tablets (touch emulation, sideways); `design.spec`: the design system page (one smoke test; a utility page, kept light on purpose); `offline.spec`: the service worker, working offline and the Update notice (production build only: `npm run test:e2e -- e2e/offline.spec.ts`, about 40 s with the build). `performance.spec`: long animations (1000 pictures stay quick; `MEASURE=1` measures 2000 and prints the numbers), for changes to the timeline, the store or anything every picture draws through.
   Shared code (`Studio.tsx`, `useProject`, `e2e/fixtures.ts`, storage) means the specs of the flows
-  it really changes, not all of them. **The full suite** (`npm run test:e2e`, production build, about
+  it really changes, plus the smoke group, not all of them. **The full suite** (`npm run test:e2e`, production build, about
   40 s) and **WebKit** (`npm run test:e2e:all`) run only when the user asks. Say in the summary which
   specs ran, and which were left out.
   - **Seed pictures, don't photograph them**, unless the test is about taking pictures:

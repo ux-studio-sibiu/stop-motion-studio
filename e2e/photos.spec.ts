@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test, type StorageWindow } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 // Adding photos from the computer (step 28): the Add photos button in the timeline's tools, and photos
@@ -26,8 +26,8 @@ async function photoFiles(page: Page, photos: Photo[]) {
 async function storedSizes(page: Page): Promise<string[]> {
   const projectId = new URL(page.url()).searchParams.get("project");
   return page.evaluate(async (projectId) => {
-    const request = <T,>(r: IDBRequest<T>) => new Promise<T>((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
-    const db = await request(indexedDB.open("stop-motion-studio"));
+    const { open, request } = (window as unknown as StorageWindow).storage;
+    const db = await open();
     const tx = db.transaction(["projects", "frames", "images"]);
     const project = await request(tx.objectStore("projects").get(projectId!));
     const sizes = [];
@@ -41,7 +41,7 @@ async function storedSizes(page: Page): Promise<string[]> {
   }, projectId);
 }
 
-test("Add photos puts 10 photos of mixed sizes after the selected picture, and one undo takes them back", async ({ studio, page }) => {
+test("Add photos puts 10 photos of mixed sizes after the selected picture, and one undo takes them back @smoke", async ({ studio, page }) => {
   await studio.withoutCamera();
   await studio.open();
   await studio.seedPictures(2);

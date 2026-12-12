@@ -21,6 +21,16 @@
     </ul>
   </div>
 
+
+  <div class="note"><strong>Changed later: skipped pictures.</strong>
+    <ul>
+      <li><strong>A tick on a picture skips it</strong>: on the selected picture's red block, above its top right corner (on every selected one together); a skipped picture shows its tick always, and is faded and grey. It stays on the timeline, and the tick again (or Undo) brings it back. Kept in storage and in backups (<code>Frame.skipped</code>, <code>setSkipped</code>).</li>
+      <li><strong>Play leaves it out</strong>: the clock runs over what plays (<code>playSpans</code>, <code>playLength</code>, <code>timelineTick</code>, <code>playTickAt</code> in <code>core/model/timing.ts</code>), so the playhead jumps over the cut time, and the sounds start again after it. Play from a skipped picture starts at the next one that plays; with every picture skipped, Play does nothing. The project card's preview plays the same way, and its cover is the first picture that plays.</li>
+      <li><strong>The video and the GIF leave it out too</strong>: the export segments (<code>exportSegments</code>) cover only what plays, each with <code>at</code>, where it goes in the file; the video's sound is mixed over what plays (<code>soundsInPlay</code>: a sound going into the cut is cut there and goes on after it from part-way). Export frame as JPG still saves a skipped picture, when it's the one picked.</li>
+      <li><strong>The arrow keys step over it</strong> (<code>stepAlong</code> in <code>core/model/selection.ts</code>); a click still selects it.</li>
+      <li>Tests: <code>timing.test.ts</code>, <code>selection.test.ts</code>, <code>frameCommands.test.ts</code> (<code>setSkipped</code>), <code>archive.test.ts</code>, <code>video.test.ts</code> and <code>gif.test.ts</code> (the cut), <code>sound.test.ts</code> (<code>soundsInPlay</code>), <code>project.test.ts</code> (<code>sameFrame</code> now compares it, or the store kept the old picture and the tick didn't show); <code>timeline.spec.ts</code> (the tick, the arrows, a reload, undo) <code>playback.spec.ts</code> (the playhead never on the skipped picture) and <code>export.spec.ts</code> (a GIF without it).</li>
+    </ul>
+  </div>
   <h2>What was built</h2>
   <ul>
     <li><code>src/core/playback/clock.ts</code>: <code>startClock</code> and <code>readClock</code>, which tick is on screen at a given moment. 6 tests with made-up time.</li>

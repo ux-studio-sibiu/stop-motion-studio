@@ -35,7 +35,7 @@ async function addBubble(page: Page, studio: Studio, typed?: string) {
   }
 }
 
-test("a new bubble's text is typed in its settings, drawn on the picture, and kept after a reload", async ({ studio, page }) => {
+test("a new bubble's text is typed in its settings, drawn on the picture, and kept after a reload @smoke", async ({ studio, page }) => {
   await addBubble(page, studio, "Hello!");
   await expect.poll(() => studio.stageColour(0.33, 0.2)).toEqual([255, 255, 255]);   // the white bubble, drawn on the picture
   await expect(objectsOn(page, 2)).toHaveCount(1);

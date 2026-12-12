@@ -63,6 +63,9 @@ export type Frame = {
   // GIF is transparent. Its image is a fully see-through PNG, so it's stored, copied and backed up
   // like any picture. Missing: a photo.
   empty?: boolean;
+  // Left out of playing and of the arrow keys' walk along the timeline, but kept on it (a tick
+  // on the picture): a take to come back to. Missing: it plays.
+  skipped?: boolean;
 };
 
 export type StoredImage = {

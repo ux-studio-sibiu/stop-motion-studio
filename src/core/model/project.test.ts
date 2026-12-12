@@ -123,6 +123,7 @@ describe("sameFrame", () => {
       { ...readBack, adjust: { ...readBack.adjust, contrast: 1.1 } },
       { ...readBack, elements: [] },
       { ...readBack, empty: true },
+      { ...readBack, skipped: true },
     ]) expect(sameFrame(frame, changed)).toBe(false);
   });
 });

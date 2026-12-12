@@ -26,6 +26,7 @@ export const TOKENS: readonly Token[] = [
   { name: "--color-focus", group: "Actions", kind: "colour", light: "#3b6cf6", dark: "#7d9bff", note: "keyboard focus rings, and where a drag will land" },
   { name: "--color-stage", group: "Stage", kind: "colour", light: "#15171c", dark: "#0a0b0e", note: "behind photos, dark in both themes" },
   { name: "--color-stage-ink", group: "Stage", kind: "colour", light: "#b9bfcc", note: "text on the stage" },
+  { name: "--color-letterbox", group: "Stage", kind: "colour", light: "#3a3d45", note: "round a picture of another shape than its box (a card's cover)" },
   { name: "--color-scrim", group: "Stage", kind: "colour", light: "rgb(0 0 0 / 0.55)", note: "behind labels on photos: the stage note, picture numbers" },
 
   { name: "--text-tiny", group: "Text size", kind: "length", light: "0.6875rem", note: "ruler marks, picture numbers" },

@@ -1,4 +1,4 @@
-import { soundsFrom, type ScheduledSound, type SoundClip } from "@/core/model";
+import { playLength, soundsInPlay, type PlaySpan, type ScheduledSound, type SoundClip } from "@/core/model";
 import { soundById, soundSeconds, type Note } from "@/core/sound";
 
 // The studio's sounds, with Web Audio (steps 29 and 29b): the capture click, previews in the
@@ -9,8 +9,21 @@ import { soundById, soundSeconds, type Note } from "@/core/sound";
 
 let context: AudioContext | null = null;
 
+// On an iPhone or iPad with the silent switch on, Safari mutes a page's sounds unless it says
+// they're what it plays (Safari 17+): so the splat is heard, like a camera app's shutter. Its own
+// guard: a browser that has audioSession but refuses this still makes sound.
+function playEvenWhenSilenced(): void {
+  try {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session && session.type !== "playback") session.type = "playback";
+  } catch {
+    // not allowed here: the sound plays as the device decides
+  }
+}
+
 function audio(): AudioContext | null {
   try {
+    if (!context) playEvenWhenSilenced();
     context ??= new AudioContext();
     if (context.state === "suspended") void context.resume();
     return context;
@@ -19,7 +32,14 @@ function audio(): AudioContext | null {
   }
 }
 
-// Plays notes straight away (the capture click).
+// Gets the audio ready during a press, for a sound that comes a moment later (the splat, once the
+// picture is saved). Safari lets a page start its audio only while the press is being handled; a
+// sound started later, after the save, would stay silent if it were the page's first.
+export function primeAudio(): void {
+  audio();
+}
+
+// Plays notes straight away (the capture splat).
 export function playNotes(notes: readonly Note[]): void {
   const ctx = audio();
   if (ctx) scheduleNotes(ctx, notes, ctx.currentTime);
@@ -141,10 +161,12 @@ export function playSounds(scheduled: readonly ScheduledSound[], endsIn?: number
 
 // The whole sound row mixed into one buffer for a video: `seconds` long (the animation's length),
 // stereo, at `sampleRate`. null when there's nothing to hear, so the video has no sound track.
-export async function mixSounds(clips: readonly SoundClip[], fps: number, totalTicks: number, sampleRate = 48000): Promise<AudioBuffer | null> {
-  const scheduled = soundsFrom(clips, 0, totalTicks, fps, (clip) => soundSeconds(clip.sound));
+// `spans`: what plays of the animation (playSpans: skipped pictures cut, with the sounds of
+// their time).
+export async function mixSounds(clips: readonly SoundClip[], fps: number, spans: readonly PlaySpan[], sampleRate = 48000): Promise<AudioBuffer | null> {
+  const scheduled = soundsInPlay(clips, spans, fps, (clip) => soundSeconds(clip.sound));
   if (scheduled.length === 0 || typeof OfflineAudioContext === "undefined") return null;
-  const seconds = totalTicks / fps;
+  const seconds = playLength(spans) / fps;
   const offline = new OfflineAudioContext(2, Math.max(1, Math.round(seconds * sampleRate)), sampleRate);
   const buffers = await Promise.all(scheduled.map(({ clip }) => soundBuffer(clip.sound)));
   scheduled.forEach(({ clip, delay, duration }, i) => { const buffer = buffers[i]; if (buffer) play(offline, buffer, delay, 0, clip.volume, offline.destination, { duration, end: seconds }); });   // fading out at the end

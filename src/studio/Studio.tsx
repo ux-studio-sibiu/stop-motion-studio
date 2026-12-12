@@ -47,7 +47,6 @@ import { usePlayback } from "./usePlayback";
 import { useProject } from "./useProject";
 import { useStorageWatch } from "./useStorageWatch";
 import { useStudioCommands } from "./useStudioCommands";
-import { useTabToCamera } from "./useTabToCamera";
 import { useLeavingIntroSeen } from "@/projects/introSeen";
 import { useStageShape } from "@/studio/useProjectSize";
 import "@/projects/cardboard-letters/cardboard-letters.css";   // the cardboard's colours and shadow (the controls in cardboard: styles/_cardboard.scss)
@@ -73,12 +72,9 @@ export function Studio() {
   const [captureSound, setCaptureSound] = useRememberedState(remembered.captureSound, true);   // the shutter click (step 29)
   const [framing, setFraming] = useRememberedState(remembered.cameraFraming(projectId ?? ""), NO_FRAMING);   // the camera's zoom and framing, this animation's
   const cameraLock = useCameraLock(camera.stream);   // focus, exposure and white balance held, where the camera can
-  // Tab takes a picture; with the camera not taking any (another tab, or off), it opens the Camera
-  // tab, turns the camera on and takes one as soon as it shows a picture.
-  const captureNow = useRef<() => Promise<void>>(async () => {});
-  const tabToCamera = useTabToCamera(camera, canCapture, video, captureNow);
-  const { capture, capturing } = useCapture(video, canCapture, history.run, captureSound, tabToCamera);
-  useEffect(() => { captureNow.current = capture; }, [capture]);
+  // Space, Tab or a clicker take a picture; Tab with the camera not taking any (another tab, or
+  // off) opens the Camera tab, turns the camera on and takes one as soon as it shows a picture.
+  const { capture, capturing } = useCapture(video, canCapture, history.run, { sound: captureSound, camera });
   const photos = usePhotoImport(history.run);
   const addEmptyPicture = useEmptyPicture(history.run);   // the timeline's next-picture slot   // Add photos, and photos dropped on the studio
   usePlayback();
@@ -116,7 +112,7 @@ export function Studio() {
   }
 
   return (
-    <div className={`nsc-studio${ready ? " is-ready" : ""}`} aria-busy={!ready}>
+    <div className={`nsc-studio${ready ? " is-ready" : ""}`} aria-busy={!ready} tabIndex={-1} data-keyboard-home>
       <header className="toolbar">
         {/* The back arrow, and under it, floating beside the stage, Save and Help. */}
         <div className="toolbar-start">
@@ -186,7 +182,7 @@ export function Studio() {
         </PanelTab>
       </SidePanel>
 
-      <Timeline onOverlays={commands.setOverlays} onSounds={commands.setSounds} onAddEmpty={() => void addEmptyPicture()} onDelete={commands.deletePictures} onDuplicate={commands.duplicatePictures} onResize={commands.resizePictures} onReorder={commands.reorderPictures} onNudge={commands.nudgePictures} addPhotos={<PhotoImportButton photos={photos} disabled={status !== "ready"} />}
+      <Timeline onOverlays={commands.setOverlays} onSounds={commands.setSounds} onAddEmpty={() => void addEmptyPicture()} onDelete={commands.deletePictures} onDuplicate={commands.duplicatePictures} onSkip={commands.skipPictures} onResize={commands.resizePictures} onReorder={commands.reorderPictures} onNudge={commands.nudgePictures} addPhotos={<PhotoImportButton photos={photos} disabled={status !== "ready"} />}
         undoRedo={<>
           <button type="button" className="icon-button is-small" aria-label="Undo" title={history.undoLabel ? `Undo: ${history.undoLabel}` : "Nothing to undo"} disabled={!history.canUndo} onClick={history.undo}><Undo2 size={20} /></button>
           <button type="button" className="icon-button is-small" aria-label="Redo" title={history.redoLabel ? `Redo: ${history.redoLabel}` : "Nothing to redo"} disabled={!history.canRedo} onClick={history.redo}><Redo2 size={20} /></button>

@@ -60,7 +60,7 @@ export function HelpButton() {
           </Keys>
 
           <Keys title="Camera tab">
-            <Key keys={["Space"]} or={["Tab"]}>Take a picture (a presenter clicker&apos;s button works too); Tab from another tab, or with the camera off, turns it on first</Key>
+            <Key keys={["Space"]} or={["Tab"]}>Take a picture (a presenter clicker&apos;s button works too, and its Page Down); Tab from another tab, or with the camera off, turns it on first</Key>
           </Keys>
 
           <Keys title="Timeline">

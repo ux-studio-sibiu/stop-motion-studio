@@ -30,8 +30,11 @@ import { useFullScreen } from "./useFullScreen";
 import { useShapeToDevice } from "./useShapeToDevice";
 import { useSwipeBack } from "./useSwipeBack";
 import { useStageShape } from "@/studio/useProjectSize";
+import { CLICKER_KEYS, PHONE_REMOTE_KEYS } from "@/studio/keyboard";
 import "@/projects/cardboard-letters/cardboard-letters.css";
 import "./_capture.scss";
+
+const REMOTE_KEYS = [...CLICKER_KEYS, ...PHONE_REMOTE_KEYS];   // a clicker's or a phone camera remote's button takes a picture
 
 // The capture view (step 34): the studio for a phone or a tablet (useViewChoice), made for one thing,
 // taking pictures. The camera fills the screen's width, a big button takes the next picture, Play
@@ -63,7 +66,7 @@ export function CaptureView() {
   useCameraLock(camera.stream);
   const commands = useStudioCommands(projectId, history.run);
   const stageShape = useStageShape();
-  usePlayback();
+  usePlayback(false);   // Enter is a phone remote's button here: it takes a picture
   useRememberedStudio();   // see-through, loop and selection, as they were left
   useStorageWatch();
   useShapeToDevice();   // an empty animation: upright with the phone held upright
@@ -72,7 +75,7 @@ export function CaptureView() {
   const [viewing, setViewing] = useState<string | null>(null);
   const shown = viewing !== null && frames.some((frame) => frame.id === viewing) ? viewing : null;   // gone (deleted, here or in another tab): the camera
   const canCapture = shown === null && !isPlaying && camera.status === "live" && status === "ready" && videoReady;
-  const { capture, capturing } = useCapture(video, canCapture, history.run, captureSound);
+  const { capture, capturing } = useCapture(video, canCapture, history.run, { sound: captureSound, remoteKeys: REMOTE_KEYS });
 
   const view = (id: string) => { editorStore.getState().pause(); setViewing(id); editorStore.getState().select([id]); };
   // Back to the camera: the last picture selected, so the next one goes at the end.
@@ -123,7 +126,7 @@ export function CaptureView() {
     <>
     {/* What a swipe back uncovers as the screen slides away: the projects page's graph paper. */}
     <div className="nsc-capture-underlay" aria-hidden="true" />
-    <div ref={screen} className={`nsc-capture-view${status !== "loading" ? " is-ready" : ""}${live && camera.stream ? " is-live" : ""}`} aria-busy={status === "loading"}>
+    <div ref={screen} className={`nsc-capture-view${status !== "loading" ? " is-ready" : ""}${live && camera.stream ? " is-live" : ""}`} tabIndex={-1} data-keyboard-home aria-busy={status === "loading"}>
       <h1 className="project-name visually-hidden">{projectName ?? ""}</h1>
 
       {/* The camera full screen, dimmed, round the frame: the frame shows exactly the picture it takes. */}

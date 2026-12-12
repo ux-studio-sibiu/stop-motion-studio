@@ -8,7 +8,7 @@ test.beforeEach(async ({ studio }) => {
   await studio.seedPictures(3);
 });
 
-test("dragging the grip makes a picture longer, the next ones slide along, and one undo restores it", async ({ studio, page }) => {
+test("dragging the grip makes a picture longer, the next ones slide along, and one undo restores it @smoke", async ({ studio, page }) => {
   await studio.picture(1).click();
   const secondBefore = (await studio.picture(2).boundingBox())?.x ?? 0;
 

@@ -51,6 +51,23 @@
 
     &.is-empty .thumb { @include checkerboard(6px); }   // an empty picture: see-through
 
+    // Skipped (left out of playing and the arrow keys): faded and grey, still in its place.
+    &.is-skipped .thumb { opacity: 0.4; filter: grayscale(1); }
+
+    // The tick that skips it: above the picture's top right corner, on the selection's red block
+    // (over the ruler); on a skipped picture always, so it shows which ones are left out.
+    .skip-box {
+      position: absolute;
+      bottom: calc(100% + 0.125rem);
+      right: calc(var(--frame-gap) + 0.125rem);
+      width: 1rem;
+      height: 1rem;
+      border-radius: 0.25rem;
+      z-index: 4;
+
+      &:checked { background-size: 0.75rem; }
+    }
+
     // While an overlay is selected (step 24): the picture the stage shows, a quiet dashed ring, so
     // it reads as "on the stage", not as selected.
     &.is-on-stage .picture::after {

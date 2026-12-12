@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { importArchives } from "@/adapters/archive/projectArchive";
 import { decodePicture } from "@/adapters/images/thumbnail";
+import { forgetEverything } from "@/adapters/preferences/preferences";
 import { appRepository } from "@/adapters/storage/appRepository";
 import { remembered } from "@/studio/remembered";
 
@@ -11,6 +12,8 @@ import { remembered } from "@/studio/remembered";
 // animations), with lighter photos, at public/demos/demos.zip. Restored like any backup: ordinary
 // animations of this browser, to open, change or delete.
 //
+// In the zip in reverse of how they show: the last restored is newest, so first in the list
+// (Arlequin, Arlequin (beta), Names, Paper animation).
 // Added once per browser, on the first visit to the home page (addDemosOnce), after the page is
 // showing; deleted ones don't come back.
 // Kept out of the offline worker's first download (core/offline/precache.ts): once added, they're
@@ -60,4 +63,12 @@ export function addDemosOnce(): void {
   Promise.resolve(locked)
     .catch((error) => { started = false; console.warn("The demo animations couldn't be added", error); })
     .finally(() => setAdding(false));
+}
+
+// Settings' Clear browser storage: deletes every animation in this browser and everything the studio
+// remembers here, then loads the page again, which adds the demo animations as on a first visit.
+export async function startOver(): Promise<void> {
+  await appRepository().deleteEverything();
+  forgetEverything();
+  window.location.reload();
 }

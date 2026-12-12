@@ -14,7 +14,7 @@ test.beforeEach(async ({ studio, page }) => {
 
 const field = (page: import("@playwright/test").Page, name: string) => page.getByRole("spinbutton", { name });
 
-test("dragging the picture on the stage moves it; one undo puts it back; it's saved", async ({ page }) => {
+test("dragging the picture on the stage moves it; one undo puts it back; it's saved @smoke", async ({ page }) => {
   const editor = page.getByRole("application", { name: /^Move the picture/ });
   const box = (await editor.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

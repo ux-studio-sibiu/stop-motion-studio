@@ -96,3 +96,62 @@ export function resizeHolds(frames: readonly Pick<Frame, "id" | "hold">[], delta
     .map(({ id, hold }) => ({ id, from: hold, to: clampHold(hold + delta) }))
     .filter(({ from, to }) => from !== to);
 }
+
+// Playing leaves skipped pictures out (Frame.skipped): their time is cut, so the rest plays one
+// after another, and the objects and sounds of the cut time with it. A play span is a stretch of
+// the timeline's ticks that plays, [start, end); together, in order, they're what plays.
+export type PlaySpan = { start: number; end: number };
+
+export function playSpans(frames: readonly Pick<Frame, "hold" | "skipped">[]): PlaySpan[] {
+  const spans: PlaySpan[] = [];
+  let tick = 0;
+  for (const frame of frames) {
+    if (!frame.skipped) {
+      const last = spans.at(-1);
+      if (last && last.end === tick) last.end += frame.hold;
+      else spans.push({ start: tick, end: tick + frame.hold });
+    }
+    tick += frame.hold;
+  }
+  return spans;
+}
+
+// How many ticks play: the animation's length without its skipped pictures.
+export function playLength(spans: readonly PlaySpan[]): number {
+  return spans.reduce((total, span) => total + span.end - span.start, 0);
+}
+
+// The timeline's tick at `playTick` ticks into playing. Past the end: the last tick that plays.
+export function timelineTick(spans: readonly PlaySpan[], playTick: number): number {
+  let left = Math.max(0, playTick);
+  for (const span of spans) {
+    const length = span.end - span.start;
+    if (left < length) return span.start + left;
+    left -= length;
+  }
+  return spans.length ? spans[spans.length - 1].end - 1 : 0;
+}
+
+// What's left to play from `playTick` ticks into playing: the spans, the first one cut there.
+export function spansFrom(spans: readonly PlaySpan[], playTick: number): PlaySpan[] {
+  const left: PlaySpan[] = [];
+  let skip = Math.max(0, playTick);
+  for (const span of spans) {
+    const length = span.end - span.start;
+    if (skip >= length) { skip -= length; continue; }
+    left.push({ start: span.start + skip, end: span.end });
+    skip = 0;
+  }
+  return left;
+}
+
+// The other way: how far into playing the timeline's `tick` is. A tick in a skipped picture
+// counts from the next picture that plays; past the last one, the play length.
+export function playTickAt(spans: readonly PlaySpan[], tick: number): number {
+  let played = 0;
+  for (const span of spans) {
+    if (tick < span.end) return played + Math.max(0, tick - span.start);
+    played += span.end - span.start;
+  }
+  return played;
+}

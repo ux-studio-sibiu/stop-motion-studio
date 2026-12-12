@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSeconds, formatTicks, frameIndexAt, frameStarts, pxPerTick, resizeHolds, rulerScale, secondsToTicks, ticksFromPx, ticksToSeconds, totalTicks, trueShapeZoom } from "@/core/model";
+import { formatSeconds, formatTicks, frameIndexAt, frameStarts, playLength, playSpans, playTickAt, spansFrom, timelineTick, pxPerTick, resizeHolds, rulerScale, secondsToTicks, ticksFromPx, ticksToSeconds, totalTicks, trueShapeZoom } from "@/core/model";
 
 describe("ticksFromPx", () => {
   it("snaps a drag to the nearest whole tick", () => {
@@ -113,5 +113,39 @@ describe("trueShapeZoom", () => {
     expect(zoom).toBe(1920);
     expect(pxPerTick(zoom, 12)).toBe(160);
     expect(pxPerTick(trueShapeZoom(90, { width: 720, height: 720 }, 8), 8)).toBe(90);   // square
+  });
+});
+
+describe("playing without the skipped pictures", () => {
+  // Four pictures of 2, 1, 3 and 2 ticks (starting at 0, 2, 3, 6); the second and third skipped.
+  const frames = [{ hold: 2 }, { hold: 1, skipped: true }, { hold: 3, skipped: true }, { hold: 2 }];
+  const spans = playSpans(frames);
+
+  it("plays the pictures that aren't skipped, one after another", () => {
+    expect(spans).toEqual([{ start: 0, end: 2 }, { start: 6, end: 8 }]);   // the two skipped ones, side by side: one gap
+    expect(playLength(spans)).toBe(4);
+    expect([0, 1, 2, 3].map((tick) => timelineTick(spans, tick))).toEqual([0, 1, 6, 7]);   // straight from the first to the last
+    expect(timelineTick(spans, 99)).toBe(7);   // past the end: the last tick that plays
+  });
+
+  it("starts from a skipped picture at the next one that plays", () => {
+    expect(playTickAt(spans, 0)).toBe(0);
+    expect(playTickAt(spans, 3)).toBe(2);   // in a skipped picture: where the last picture starts playing
+    expect(playTickAt(spans, 7)).toBe(3);
+    expect(playTickAt(spans, 8)).toBe(4);   // past the end: the play length
+  });
+
+  it("without skipped pictures, plays the whole timeline; with all skipped, nothing", () => {
+    expect(playSpans([{ hold: 2 }, { hold: 3 }])).toEqual([{ start: 0, end: 5 }]);
+    const none = playSpans([{ hold: 2, skipped: true }]);
+    expect(playLength(none)).toBe(0);
+    expect(timelineTick(none, 0)).toBe(0);
+  });
+
+  it("gives what's left to play from a point in playing, the first stretch cut there", () => {
+    expect(spansFrom(spans, 0)).toEqual(spans);
+    expect(spansFrom(spans, 1)).toEqual([{ start: 1, end: 2 }, { start: 6, end: 8 }]);
+    expect(spansFrom(spans, 2)).toEqual([{ start: 6, end: 8 }]);   // from the picture after the cut
+    expect(spansFrom(spans, 4)).toEqual([]);                       // the end
   });
 });

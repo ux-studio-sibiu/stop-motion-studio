@@ -18,7 +18,7 @@ test.beforeEach(async ({ studio, page }) => {
 
 const started = (page: import("@playwright/test").Page) => page.evaluate(() => (window as unknown as { soundsStarted: number }).soundsStarted);
 
-test("a click on a sound plays it; dragged onto the stage it goes at the selected picture; its volume and Delete are one undo step each", async ({ studio, page }) => {
+test("a click on a sound plays it; dragged onto the stage it goes at the selected picture; its volume and Delete are one undo step each @smoke", async ({ studio, page }) => {
   await studio.picture(3).click();   // starts at tick 2: 0.25 s
   await page.getByRole("tab", { name: "Sounds" }).click();
   const row = page.getByRole("group", { name: "Sound Layer" });

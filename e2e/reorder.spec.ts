@@ -8,7 +8,7 @@ test.beforeEach(async ({ studio }) => {
   await studio.seedPictures(4);
 });
 
-test("dragging a picture puts it somewhere else; it's saved, and one undo puts it back", async ({ studio, page }) => {
+test("dragging a picture puts it somewhere else; it's saved, and one undo puts it back @smoke", async ({ studio, page }) => {
   const [a, b, c, d] = await studio.order();
   await studio.dragPicture(1, 52);
   await expect.poll(() => studio.order()).toEqual([b, c, a, d]);

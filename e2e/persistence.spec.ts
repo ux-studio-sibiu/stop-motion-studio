@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 // Pictures are saved in the browser (IndexedDB) as they're taken (step 07). Each test runs in
 // a fresh browser context, so it starts with an empty database.
 
-test("pictures survive a reload", async ({ studio, page }) => {
+test("pictures survive a reload @smoke", async ({ studio, page }) => {
   await studio.open();
   await studio.cameraOn();
   await studio.takePictures(3);

@@ -27,7 +27,7 @@ async function saveGif(page: Page) {
   return { name: download.suggestedFilename(), gif: { header, width, height, delays }, bytes: bytes.length };
 }
 
-test("Save as GIF downloads the animation: inside the safe zone, every picture as long as it's held", async ({ studio, page }) => {
+test("Save as GIF downloads the animation: inside the safe zone, every picture as long as it's held @smoke", async ({ studio, page }) => {
   await openSave(page);
   await expect(page.getByRole("button", { name: "Save as GIF" })).toBeDisabled();   // nothing to save yet
   await studio.seedPictures(3);   // one tick each at 8 per second
@@ -36,6 +36,15 @@ test("Save as GIF downloads the animation: inside the safe zone, every picture a
   // 1280 × 720 inside the default safe zone is 1208 × 680, at 50% (the default)
   expect(gif).toEqual({ header: "GIF89a", width: 604, height: 340, delays: [13, 12, 13] });   // 3 / 8 s in all
   await expect(page.getByRole("status").filter({ hasText: /^Saved / })).toBeVisible();
+});
+
+test("a skipped picture is left out of the GIF, as Play leaves it out", async ({ studio, page }) => {
+  await studio.seedPictures(3);   // one tick each at 8 per second
+  await studio.picture(2).click();
+  await page.getByRole("checkbox", { name: "Skip picture 2 when playing" }).click();
+  await expect(studio.picture(2)).toHaveClass(/is-skipped/);
+  const { gif } = await saveGif(page);
+  expect(gif.delays).toEqual([13, 12]);   // two pictures, 2 / 8 s
 });
 
 test("the GIF size is picked in its options and remembered", async ({ studio, page }) => {

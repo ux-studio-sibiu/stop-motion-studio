@@ -8,9 +8,9 @@ const overlay = (id: string, start: number, length: number) => ({ id, start, len
 describe("gifFrames", () => {
   it("is one GIF frame per picture, as long as it's held", () => {
     expect(gifFrames(holds(1, 4, 2), [], 10)).toEqual([
-      { tick: 0, ticks: 1, delay: 10 },
-      { tick: 1, ticks: 4, delay: 40 },
-      { tick: 5, ticks: 2, delay: 20 },
+      { tick: 0, ticks: 1, at: 0, delay: 10 },
+      { tick: 1, ticks: 4, at: 1, delay: 40 },
+      { tick: 5, ticks: 2, at: 5, delay: 20 },
     ]);
   });
 
@@ -25,8 +25,12 @@ describe("gifFrames", () => {
   });
 
   it("leaves out overlays past the end, and an animation with nothing is no GIF", () => {
-    expect(gifFrames(holds(2), [overlay("late", 5, 3)], 10)).toEqual([{ tick: 0, ticks: 2, delay: 20 }]);
+    expect(gifFrames(holds(2), [overlay("late", 5, 3)], 10)).toEqual([{ tick: 0, ticks: 2, at: 0, delay: 20 }]);
     expect(gifFrames([], [], 10)).toEqual([]);
+  });
+
+  it("leaves skipped pictures out, as Play does", () => {
+    expect(gifFrames([{ hold: 1 }, { hold: 4, skipped: true }, { hold: 2 }], [], 10).map(({ tick, delay }) => [tick, delay])).toEqual([[0, 10], [5, 20]]);
   });
 
   it("rounds the delays so they add up to the real length, not drifting", () => {

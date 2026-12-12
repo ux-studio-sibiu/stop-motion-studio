@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { addFrames, createHistory, deleteFrames, duplicateFrames, nudgeFrames, reorderFrames, setAdjusts, setElements, setElementsOf, setFps, setHold, setOverlays, setSafeZone, setSounds, setTransforms, type History } from "@/core/commands";
+import { addFrames, createHistory, deleteFrames, duplicateFrames, nudgeFrames, reorderFrames, setAdjusts, setElements, setElementsOf, setFps, setHold, setOverlays, setSafeZone, setSkipped, setSounds, setTransforms, type History } from "@/core/commands";
 import { createBubble, createFrame, createOverlay, createProject, createSoundClip, createText, moveIds, moveOverlay, moveSoundClip, clampSafeZone, overlaysOf, safeZoneOf, soundsOf, withProps, type Project, type ProjectRepository } from "@/core/model";
 import { openStudioDb, type StudioDb } from "@/adapters/storage/db";
 import { createDexieRepository } from "@/adapters/storage/dexieRepository";
@@ -457,5 +457,29 @@ describe("setElementsOf (pasting onto several pictures)", () => {
     const [a] = await takePictures(1);
     await expect(history.run(setElementsOf(project.id, [{ frameId: a, from: [], to: [] }], "Paste"))).rejects.toThrow();
     expect(history.state().undoLabel).toBe("Take picture");   // the step before it, nothing new
+  });
+});
+
+describe("setSkipped", () => {
+  const skippedOf = async (id: string) => (await repository.loadProject(project.id))?.frames.find((frame) => frame.id === id)?.skipped === true;
+
+  it("skips pictures, keeping them on the timeline; undo brings them back, redo skips again", async () => {
+    const [a, b, c] = await takePictures(3);
+    await history.run(setSkipped(project.id, [{ id: a, from: false, to: true }, { id: c, from: false, to: true }]));
+    expect([await skippedOf(a), await skippedOf(b), await skippedOf(c)]).toEqual([true, false, true]);
+    expect(await order()).toEqual([a, b, c]);   // still there
+    expect(history.state().undoLabel).toBe("Skip picture (2 pictures)");
+    await history.undo();
+    expect([await skippedOf(a), await skippedOf(c)]).toEqual([false, false]);
+    await history.redo();
+    expect(await skippedOf(a)).toBe(true);
+    await history.run(setSkipped(project.id, [{ id: a, from: true, to: false }]));
+    expect(await skippedOf(a)).toBe(false);
+    expect(history.state().undoLabel).toBe("Play picture again");
+  });
+
+  it("isn't recorded when nothing changes", async () => {
+    const [a] = await takePictures(1);
+    await expect(history.run(setSkipped(project.id, [{ id: a, from: false, to: false }]))).rejects.toThrow();
   });
 });

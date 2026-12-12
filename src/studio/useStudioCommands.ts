@@ -1,6 +1,6 @@
 "use client";
 
-import { deleteFrames, duplicateFrames, nudgeFrames, reorderFrames, setAdjusts, setElements, setElementsOf, setFps, setHold, setOverlays, setSafeZone, setSounds, setTransforms, type Command } from "@/core/commands";
+import { deleteFrames, duplicateFrames, nudgeFrames, reorderFrames, setAdjusts, setElements, setElementsOf, setFps, setHold, setOverlays, setSafeZone, setSkipped, setSounds, setTransforms, type Command } from "@/core/commands";
 import type { Adjust, Element, Overlay, SafeZone, SoundClip, Transform } from "@/core/model";
 import { editorStore } from "@/store/useEditor";
 import type { HoldChange } from "./timeline/useResize";
@@ -12,6 +12,7 @@ import type { HoldChange } from "./timeline/useResize";
 // A new kind of edit is one more line here; the parts that offer it get it as a prop.
 export type TransformChange = { id: string; from: Transform; to: Transform };
 export type AdjustChange = { id: string; from: Adjust; to: Adjust };
+export type SkipChange = { id: string; from: boolean; to: boolean };
 export type StudioCommands = ReturnType<typeof useStudioCommands>;
 
 export function useStudioCommands(projectId: string | null, run: (command: Command) => Promise<boolean>) {
@@ -24,6 +25,7 @@ export function useStudioCommands(projectId: string | null, run: (command: Comma
       return on((id) => duplicateFrames(id, ids.flatMap((frameId) => frames[frameId] ?? []), project?.frameIds ?? []));
     },
     resizePictures: (changes: HoldChange[]) => on((id) => setHold(id, changes)),
+    skipPictures: (changes: SkipChange[]) => on((id) => setSkipped(id, changes)),
     reorderPictures: (before: string[], after: string[], moved: string[]) => on((id) => reorderFrames(id, before, after, moved)),
     nudgePictures: (moved: string[], direction: -1 | 1) => on((id) => nudgeFrames(id, moved, direction)),
     transformPictures: (changes: TransformChange[], label: string) => on((id) => setTransforms(id, changes, label)),

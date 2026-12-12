@@ -13,6 +13,17 @@
   <h1>Capture to an in-memory timeline</h1>
   <p class="intro">The big red button (or Space) takes a picture: the live camera frame is cropped to the project's 16:9 shape, resized to 1280×720, saved as a JPEG with a small thumbnail, and added to the end of the animation. The timeline shows the thumbnails, numbered, and a tap selects one. Nothing is saved yet: leaving the studio drops the pictures until step 07.</p>
 
+  <div class="note"><strong>Changed later: Tab, remotes and the keys that take a picture.</strong>
+    <ul>
+      <li><strong>Tab always means a picture</strong> in the studio, a field being typed in too (a wireless presenter's link button sends Tab, so a child can take pictures from a distance). In the Camera tab it takes one; from any other tab, or with the camera off, it opens the Camera tab, turns the camera on and takes one as soon as the camera shows a picture. That picture stays asked for until it's taken, even when a real webcam goes live, then restarts once while starting. Shift+Tab still moves the focus.</li>
+      <li><strong>A remote's buttons</strong> act like Tab: a clicker's Page Down; in the capture view also a phone camera remote's Enter and Volume keys (<code>CLICKER_KEYS</code>, <code>PHONE_REMOTE_KEYS</code> in <code>keyboard.ts</code>). In the capture view, with no camera taking pictures, they're left to the screen: Enter presses the button just tapped.</li>
+      <li><strong>A clicked button lets go of Space.</strong> Space still presses a button reached with the keyboard, but not one only clicked or tapped (<code>keyIsTheirs</code>, with <code>watchPointerFocus</code> telling the two apart; not <code>:focus-visible</code>, which Chrome turns on for a clicked button as soon as a key is pressed). Before, Space after clicking Play started playing instead of taking a picture.</li>
+      <li><strong>A key taken is the studio's alone:</strong> heard first (the capture phase) and stopped there, so a browser extension listening for Tab (HARPA AI opened its panel) never gets it. The keyboard is then parked on the screen itself (<code>parkKeyboard</code>, the root's <code>data-keyboard-home</code>, no focus ring), not on a button, and not nowhere, where extensions take Tab.</li>
+      <li><strong>A held key takes one picture, told by timing</strong>, not the browser's <code>repeat</code> flag: some remotes never report the key's release, so every press after the first was marked held, and the remote took one picture, then none.</li>
+      <li>All of it lives in <code>useCapture</code> (<code>pictureKey</code> decides what a press means; <code>usePictureWhenLive</code> waits for the camera; the old <code>useTabToCamera</code> was folded in). Tests: <code>camera.spec.ts</code>, the "keys that take a picture" group (Tab after clicking another tab, after a delete, with a camera restarting, with a field focused; a remote that never reports the release; Space after Play), and <code>capture.spec.ts</code> (a remote's keys; Enter left to a tapped button with the camera off).</li>
+    </ul>
+  </div>
+
   <h2>What was built</h2>
   <ul>
     <li><code>src/core/render/fit.ts</code>: <code>coverCrop()</code>, the "fill without stretching" maths (CSS <code>object-fit: cover</code>), with 5 tests. The renderer will reuse it.</li>

@@ -8,7 +8,7 @@ test.beforeEach(async ({ studio }) => {
   await studio.seedPictures(3);
 });
 
-test("each picture is as wide as it lasts, and the ruler counts seconds", async ({ studio, page }) => {
+test("each picture is as wide as it lasts, and the ruler counts seconds @smoke", async ({ studio, page }) => {
   await studio.showGradations();
   for (const number of [1, 2, 3]) expect(await studio.widthOf(studio.picture(number))).toBeCloseTo(20, 0);
   await expect(page.locator(".ruler-label").first()).toHaveText("0s");
@@ -260,4 +260,29 @@ test.describe("with no zoom chosen yet", () => {
     const photo = await studio.thumbPhoto(1).boundingBox();
     expect(photo!.width / photo!.height).toBeCloseTo(16 / 9, 1);
   });
+});
+
+test("the tick on a picture skips it: faded, stepped over by the arrow keys, kept after a reload; undo and a second tick bring it back", async ({ studio, page }) => {
+  await studio.picture(2).click();
+  const tick = page.getByRole("checkbox", { name: "Skip picture 2 when playing" });
+  await expect(tick).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /^Skip picture/ })).toHaveCount(1);   // on the selected picture only
+  await tick.click();
+  await expect(tick).toBeChecked();
+  await expect(studio.picture(2)).toHaveClass(/is-skipped/);
+  await expect(studio.picture(2)).toHaveAttribute("aria-selected", "true");   // the click on the tick didn't change the selection
+
+  await studio.picture(1).click();
+  await expect(tick).toBeVisible();   // a skipped picture shows its tick when it isn't selected too
+  await page.keyboard.press("ArrowRight");
+  await expect(studio.picture(3)).toHaveAttribute("aria-selected", "true");   // over picture 2
+  await page.keyboard.press("ArrowLeft");
+  await expect(studio.picture(1)).toHaveAttribute("aria-selected", "true");
+
+  await page.reload();
+  await expect(studio.picture(2)).toHaveClass(/is-skipped/);
+  await page.getByRole("checkbox", { name: "Skip picture 2 when playing" }).click();   // a second tick: plays again
+  await expect(studio.picture(2)).not.toHaveClass(/is-skipped/);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(studio.picture(2)).toHaveClass(/is-skipped/);
 });

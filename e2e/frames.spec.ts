@@ -7,7 +7,7 @@ test.beforeEach(async ({ studio }) => {
   await studio.open();
 });
 
-test("a capture selects itself, so the next one follows it", async ({ studio }) => {
+test("a capture selects itself, so the next one follows it @smoke", async ({ studio }) => {
   await studio.cameraOn();
   await studio.takePictures(2);
   await expect(studio.picture(2)).toHaveAttribute("aria-selected", "true");

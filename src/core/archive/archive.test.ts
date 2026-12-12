@@ -90,6 +90,14 @@ describe("readManifest", () => {
     expect(ordered.map((frame) => frame.empty === true)).toEqual([true, false, false]);
   });
 
+  it("keeps a skipped picture skipped", () => {
+    const { project, frames, images } = animation();
+    frames[1] = { ...frames[1], skipped: true };   // picture b: first in the animation's order
+    const restored = restore(archiveManifest(project, frames, images));
+    const byId = new Map(restored.frames.map((frame) => [frame.id, frame]));
+    expect(restored.project.frameIds.map((id) => byId.get(id)!.skipped === true)).toEqual([true, false, false]);
+  });
+
   it("gives the animation, its frames and its pictures new ids, so a restore never overwrites", () => {
     const { project, frames, images } = animation();
     const restored = restore(archiveManifest(project, frames, images));

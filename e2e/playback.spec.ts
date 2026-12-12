@@ -8,7 +8,7 @@ test.beforeEach(async ({ studio }) => {
   await studio.seedPictures(3);
 });
 
-test("Play shows the animation on the stage and stops at the end when not looping", async ({ studio, page }) => {
+test("Play shows the animation on the stage and stops at the end when not looping @smoke", async ({ studio, page }) => {
   await studio.picture(1).click();
   for (let i = 0; i < 7; i++) await page.keyboard.press("]");   // picture 1 lasts 8 ticks: the whole thing plays for 1.25 s
   await page.keyboard.press("Escape");                         // nothing selected: play from the start
@@ -83,4 +83,36 @@ test("in a new animation, Play can be pressed and does nothing", async ({ studio
   await play.click();
   await expect(play).toBeVisible();   // still Play, not Pause
   await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0);
+});
+
+test("Play leaves a skipped picture out: the playhead goes straight from the picture before it to the one after", async ({ studio, page }) => {
+  // Three one-tick pictures: each on screen for 125 ms, so the playhead would be seen on picture 2.
+  await studio.picture(2).click();
+  await expect(studio.selected()).toHaveCount(1);
+  await page.getByRole("checkbox", { name: "Skip picture 2 when playing" }).click();
+  await page.keyboard.press("Escape");                  // nothing selected: play from the start
+  await page.getByRole("button", { name: "Playback options" }).click();
+  await page.getByRole("checkbox", { name: /^Loop/ }).uncheck();
+  await page.keyboard.press("Escape");
+
+  // Where the playhead's middle is, every frame, as a share across picture 2 (in it: between 0 and 1).
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    (window as unknown as { seen: number[] }).seen = seen;
+    const box = document.querySelectorAll("[role=listbox][aria-label=Pictures] [role=option]")[1].getBoundingClientRect();
+    const look = () => {
+      const head = document.querySelector(".playhead.is-playing");
+      if (head) { const { left, width } = head.getBoundingClientRect(); seen.push((left + width / 2 - box.left) / box.width); }   // its middle
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: number[] }).seen.some((at) => at >= 1))).toBe(true);   // reached picture 3 (a quarter of a second in all)
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();   // and ended by itself
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(seen.length).toBeGreaterThan(5);
+  expect(seen.filter((at) => at >= 0 && at < 1)).toEqual([]);   // never on picture 2
+  expect(seen.some((at) => at < 0)).toBe(true);                 // on picture 1,
+  expect(seen.some((at) => at >= 1)).toBe(true);                // then on picture 3
 });
