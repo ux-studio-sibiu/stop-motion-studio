@@ -20,7 +20,7 @@
       h3 {
         margin: 0 0 var(--space-1);
         color: var(--color-muted);
-        font-size: var(--text-caption);
+        font-size: var(--text-small);
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: 0.04em;
@@ -48,7 +48,7 @@
 
     .record-status {
       margin: 0;
-      font-size: var(--text-hint);
+      font-size: var(--text-body);
       font-weight: 700;
 
       &.is-problem { color: var(--color-danger); font-weight: 400; }
@@ -60,7 +60,7 @@
       min-height: 1.75rem;
       padding-inline: 0.4375rem;
       border-radius: 999px;
-      font-size: var(--text-caption);
+      font-size: var(--text-small);
       font-weight: 700;
 
       svg { width: 12px; height: 12px; }
@@ -86,8 +86,8 @@
   border: var(--line-width) solid var(--color-accent);
   border-radius: 999px;
   background: var(--color-surface);
-  box-shadow: var(--shadow-dragged);
-  font-size: var(--text-hint);
+  box-shadow: var(--shadow-floating);
+  font-size: var(--text-body);
   font-weight: 700;
   pointer-events: none;
   transform: translate(-50%, -50%);

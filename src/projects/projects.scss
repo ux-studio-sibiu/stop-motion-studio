@@ -9,6 +9,9 @@
 // as the studio's capture view for touch screens (useViewChoice: CAPTURE_BELOW).
 $two-columns: 1300px;
 
+// Dark grey round a picture of another shape than its box (a card's cover: the safe zone).
+$letterbox: #3a3d45;
+
 // Light in both schemes, as the capture view is: white graph paper with dark lines, even on a
 // device set to dark mode (the whole page, its Settings window and what shows round it too).
 html:has(.nsc-home-page) { @include light-colours; }
@@ -165,41 +168,14 @@ html:has(.nsc-home-page) { @include light-colours; }
 
     &.is-white .nsc-cardboard-letter { --paint: var(--cardboard-paper); }
     &.is-blue .nsc-cardboard-letter,
-    .nsc-cardboard-letter.is-blue { --paint: #1e6fd0; --ink: #ffffff; }   // START, and STOP's pause O: blue paper, white letters
+    .nsc-cardboard-letter.is-blue { --paint: var(--paper-blue); --ink: #ffffff; }   // START, and STOP's pause O: blue paper, white letters
 
-    // Each card a piece of cardboard cut from the big piece, as the studio's are (@/styles/cardboard),
-    // its paper pasted on it up to the corrugated rim, as on the page's other pieces: over the inner
-    // part of the cut edge ($paper-reach of it), on every side. Its cut edge is seen from a little
-    // above and in front, as the burst's pieces are (edgeShowing in cardboard-shape.js): the whole
-    // cut face along the bottom, a sliver along the top, more on the right than the left. The edge
-    // photo's corners run between them (border-image), so each corner joins its two sides however
-    // thick each is. No grain over it (the font's tiles have one).
+    // Each card a piece of cardboard cut from the big piece, as the studio's are (@/styles/cardboard,
+    // cardboard-letter-tile), seen from a little above and in front, as the burst's pieces are
+    // (edgeShowing in cardboard-shape.js).
     .nsc-cardboard-letter {
       --edge: calc(var(--size) * 0.11);
-      --edge-top: calc(var(--edge) * 0.25);
-      --edge-right: calc(var(--edge) * 0.67);
-      --edge-bottom: calc(var(--edge) * 0.97);
-      --edge-left: calc(var(--edge) * 0.39);
-      --paint-shift: 0px;   // the letter centred on the paper (the font's tiles nudge it up)
-      border-style: solid;
-      border-color: transparent;
-      border-width: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
-      border-image: $edges $edge-slice / var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left) / 0 repeat;
-      border-radius: 0;
-      @include cardboard-surface;
-
-      // The paper: over the edge image (a layer above the tile's own border), under the letter. On
-      // ::after, in place of the font's grain (its picture isn't fetched then): a symbol tile draws
-      // its symbol with ::before.
-      &::after {
-        content: "";
-        position: absolute;
-        inset: calc(var(--edge-top) * -#{$paper-reach}) calc(var(--edge-right) * -#{$paper-reach}) calc(var(--edge-bottom) * -#{$paper-reach}) calc(var(--edge-left) * -#{$paper-reach});
-        z-index: -1;
-        background: var(--paint);
-        mix-blend-mode: normal;
-        pointer-events: none;
-      }
+      @include cardboard-letter-tile;
     }
   }
 
@@ -339,12 +315,15 @@ html:has(.nsc-home-page) { @include light-colours; }
     overflow: hidden;
     position: relative;
     border-radius: 1px;
-    background: var(--color-letterbox);
+    background: $letterbox;
     color: var(--color-stage-ink);
 
     // The safe zone whole and centred, whatever its shape, dark grey round it. Laid over the box
     // (not a grid item: a 100% height there follows the picture's own shape, and a taller cover was cut).
     img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+    // The picture still on its way: plain cardboard in its place (no shimmer: nothing glides here).
+    &.is-loading { background: color-mix(in srgb, var(--cardboard-ink) 14%, var(--cardboard-paper)); }
 
     // The animation playing over the still cover, while hovered (useCardPreview).
     .preview {
@@ -353,7 +332,7 @@ html:has(.nsc-home-page) { @include light-colours; }
       width: 100%;
       height: 100%;
       object-fit: contain;
-      background: var(--color-letterbox);   // the grey round it too, not the still cover showing through
+      background: $letterbox;   // the grey round it too, not the still cover showing through
       opacity: 0;
       pointer-events: none;
 
@@ -374,7 +353,7 @@ html:has(.nsc-home-page) { @include light-colours; }
     border-radius: 999px;
     background: rgb(20 18 16 / 0.72);
     color: #fff;
-    font-size: var(--text-hint);
+    font-size: var(--text-body);
     font-weight: 700;
     pointer-events: none;
   }
@@ -438,10 +417,16 @@ html:has(.nsc-home-page) { @include light-colours; }
     &:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cardboard-ink) 85%, transparent); }
   }
 
+  // A demo on its way (ComingCard): not to be clicked yet.
+  &.is-coming {
+    .name { cursor: default; }
+    .icon-button:disabled { opacity: 0.4; cursor: default; }
+  }
+
   .meta {
     margin: var(--space-1) 0 0;
     color: color-mix(in srgb, var(--cardboard-ink) 62%, transparent);   // muted, on the paper
-    font-size: var(--text-hint);
+    font-size: var(--text-body);
   }
 
   .actions {
@@ -470,11 +455,11 @@ html:has(.nsc-home-page) { @include light-colours; }
   margin-inline: auto;
   gap: var(--space-1);
   color: var(--color-muted);
-  font-size: var(--text-caption);
+  font-size: var(--text-small);
   text-align: center;
 
   p { margin: 0; }
-  .warning { color: var(--color-ink); font-size: var(--text-hint); }
+  .warning { color: var(--color-ink); font-size: var(--text-body); }
 
   meter { width: 100%; height: 0.375rem; }
 }
@@ -500,7 +485,7 @@ html:has(.nsc-home-page) { @include light-colours; }
     overflow: hidden;
     position: relative;
     border-radius: var(--radius-small);
-    background: var(--color-letterbox);
+    background: $letterbox;
     color: var(--color-stage-ink);
 
     img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }   // as on the card
@@ -541,7 +526,7 @@ html:has(.nsc-home-page) { @include light-colours; }
 
   .settings-note {
     margin-top: calc(var(--space-2) * -1);
-    font-size: var(--text-hint);
+    font-size: var(--text-body);
 
     &.is-problem { color: var(--color-danger); }
   }
@@ -549,12 +534,12 @@ html:has(.nsc-home-page) { @include light-colours; }
   .nsc-storage-meter {
     width: 100%;
     margin-bottom: var(--space-4);
-    font-size: var(--text-hint);
+    font-size: var(--text-body);
 
     p { margin: 0; }
   }
 
-  .offline-note { font-size: var(--text-hint); }
+  .offline-note { font-size: var(--text-body); }
 
   // At the bottom, as links in the ink colour: Clear browser storage and the design system page.
   .settings-links { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
@@ -568,7 +553,7 @@ html:has(.nsc-home-page) { @include light-colours; }
     font-family: inherit;
     text-decoration: underline;
     color: var(--color-ink);
-    font-size: var(--text-hint);
+    font-size: var(--text-body);
     font-weight: 700;
 
     &:focus-visible { outline: var(--line-width) solid var(--color-focus); outline-offset: 2px; }

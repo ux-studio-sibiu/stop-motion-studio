@@ -3,6 +3,36 @@
 Plan: `PLAN.md`. Order of work: `ROADMAP.md`. Notes for each finished step: `public/steps/NN-*.html`
 (the notes live there, not in Markdown). Next.js specifics: `AGENTS.md`.
 
+## Orientation (start here, open other docs only if needed)
+
+Kids' stop-motion app, live at stop-motion.studiosibiu.com. Client-only Next.js static export (no
+server, no accounts), React, TypeScript, SCSS, Zustand, Dexie (IndexedDB), gifenc, Mediabunny,
+fflate, Vitest, Playwright. `@/` = `src/`.
+
+| Where | What |
+|---|---|
+| `app/` | `/` (projects), `/studio?project=<id>`, `/design` |
+| `studio/` | full studio screen: `Studio.tsx` places everything; `timeline/`, `styles/`, hooks |
+| `capture/` | the other `/studio` screen, for touch under 1300 px (`?view=capture\|studio`); reuses studio hooks, so check both when changing them |
+| `features/<name>/` | camera, picture, onion-skin, objects, draw, sounds, photo-import, gif/video/picture export |
+| `projects/`, `offline/`, `design-system/`, `styles/` | home page; service worker page side; `/design`; SCSS tokens and cardboard mixins |
+| `core/` | `model/`, `commands/`, `render/`, `export/`, `sound/`, `playback/`, `archive/`, `photos/`, `offline/` |
+| `adapters/`, `store/` | storage, camera, encoders, sound, preferences; `editorStore.ts` (metadata only, no Blobs) |
+
+(Paths under `src/`.) Outside it: `e2e/`, `scripts/` (test-changed, service worker, demos, cardboard sync).
+
+- **Data flow:** an edit is a `Command` (`core/commands`), listed in `studio/useStudioCommands.ts`, run
+  through `useHistory` (undo), written to Dexie; `useProject` watches storage and mirrors it into the
+  store. Storage is the source of truth: don't write edits straight into the store.
+- **Stored data is real** (the app is live): a shape change needs a new Dexie `version(n)` with an
+  upgrade (`adapters/storage/db.ts`), never an edit to an old one.
+- **Time is in ticks** (1/fps) everywhere. One renderer (`core/render`) draws stage, previews and exports.
+- **No registry, no drag library:** features are placed by hand in JSX; drags are pointer events.
+- `src/projects/cardboard-letters/` and `public/cardboard-letters/` are copies (`npm run sync:cardboard`):
+  change the font project, not the copies.
+- Other docs, all long: `README.md` features and scripts, `PLAN.md` decisions and data model,
+  `ROADMAP.md` (900+ lines: search it, don't read it whole).
+
 ## Tests are part of every change
 
 **Run tests with `npm run test:changed -- <the files you changed>`** (`scripts/test-changed.mjs`).

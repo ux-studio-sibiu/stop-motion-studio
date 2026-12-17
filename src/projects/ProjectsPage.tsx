@@ -11,11 +11,11 @@ import { forgetAnimation } from "@/studio/remembered";
 import { appRepository } from "@/adapters/storage/appRepository";
 import type { Project } from "@/core/model";
 import { createSavedProject } from "./createSavedProject";
-import { addDemosOnce, useAddingDemos } from "./demos";
+import { addDemosOnce, useAddingDemos, useComingDemos } from "./demos";
 import { CardboardBurst } from "./CardboardBurst";
 import { DeleteDialog } from "./DeleteDialog";
 import { HomeTitle, TitleCard } from "./HomeTitle";
-import { ProjectCard } from "./ProjectCard";
+import { ComingCard, ProjectCard } from "./ProjectCard";
 import { SettingsDialog } from "./SettingsDialog";
 import { StorageWarning } from "./StorageMeter";
 import { useEndlessScroll } from "./useEndlessScroll";
@@ -41,7 +41,9 @@ export function ProjectsPage() {
   const realList = useRef<HTMLUListElement>(null);
   // The wheel anywhere on the page and a finger on the column scroll it, round and round: copies of
   // the list before and after the real one, enough to fill the window (useEndlessScroll).
-  const copies = useEndlessScroll(page, column, realList, list?.projects.length ?? 0);
+  const coming = useComingDemos().filter((demo) => !list?.projects.some((project) => project.name === demo.name));   // the demos not saved yet
+  const cardCount = list ? list.projects.length + coming.length : 0;
+  const copies = useEndlessScroll(page, column, realList, cardCount);
   const copyLists = () => Array.from({ length: copies }, (_, i) => <ul key={i} className="projects is-copy" aria-hidden="true">{cards(true)}</ul>);
   const listed = list !== null;
   const addingDemos = useAddingDemos();
@@ -100,7 +102,11 @@ export function ProjectsPage() {
     return imageId ? covers.url(imageId) : undefined;
   };
   // Every animation's card, for the real list or one of its copies.
-  const cards = (copy: boolean) => list?.projects.map((project) => <ProjectCard key={project.id} copy={copy} project={project} coverUrl={coverUrl(project)} size={list.sizeOf[project.id] ?? 0} onDelete={() => setDeleting(project)} onBackUp={() => void backUp(project)} />);
+  // The demos still coming first: they're saved from the bottom up, so each lands in its place.
+  const cards = (copy: boolean) => list && <>
+    {coming.map((demo) => <ComingCard key={demo.file} copy={copy} name={demo.name} pictures={demo.pictures} />)}
+    {list.projects.map((project) => <ProjectCard key={project.id} copy={copy} project={project} coverUrl={coverUrl(project)} loadingCover={!(project.id in list.coverOf)} size={list.sizeOf ? list.sizeOf[project.id] ?? 0 : undefined} onDelete={() => setDeleting(project)} onBackUp={() => void backUp(project)} />)}
+  </>;
 
   return (
     // The full-screen backdrop (the page colour and texture, projects.scss), with the page on it.
@@ -157,15 +163,15 @@ export function ProjectsPage() {
         <div ref={column} className="home-projects" style={{ "--slide": slide } as CSSProperties}>
           {list === null && waited && <p className="status">Loading your animations…</p>}
 
-          {list?.projects.length === 0 && (
+          {list && cardCount === 0 && (
             <div className="empty">
               <Clapperboard size={48} aria-hidden="true" />
-              {/* The first visit's demo animations on their way (each card comes as it's saved). */}
+              {/* The first visit's demo animations on their way, before their names are in (then they're cards). */}
               {addingDemos ? <p role="status">Adding the demo animations…</p> : <p>No animations yet. Press <strong>New animation</strong> to make your first one.</p>}
             </div>
           )}
 
-          {list && list.projects.length > 0 && (
+          {cardCount > 0 && (
             <section className="project-list" aria-label="Your animations">
               {/* The copies can be clicked like the real cards, but screen readers and the keyboard meet each animation once, in the real list. */}
               {copyLists()}
@@ -185,8 +191,8 @@ export function ProjectsPage() {
   );
 }
 
-// The page shows all at once, once the animations are listed (with their covers), and fades in,
-// instead of "Loading…" flashing up and the cards popping in after it. A slow list shows the
+// The page shows all at once, once the animations are listed (their covers may still be on the way),
+// and fades in, instead of "Loading…" flashing up and the cards popping in after it. A slow list shows the
 // page anyway after SHOW_AFTER ms, saying it's loading.
 const SHOW_AFTER = 1500;
 
@@ -202,7 +208,7 @@ const SLIDE = [1, 0.75, 0.5, 0.25, 0];   // 4 jumps, each as far as the others
 const TITLE_BURST = {
   // Five pieces lying a little apart, a colour each (red, green, blue, yellow, purple), each its own
   // piece of cardboard under its paper, its cut edge thicker on the sides facing down.
-  shape: { width: 700, height: 560, spikes: 11, depth: 0.3, seed: 7, paint: ["#d9302a", "#2a9d4a", "#1e6fd0", "#f2c12e", "#8a3fd0"], paintInset: 26, paintWidth: 12, edge: 8, margin: 0, paperReach: 0.4, pieces: 5, spread: 23 },   // the paper up to the corrugated rim, as on the page's other pieces;   // the ring 26 in from the edge: pushed out, the pieces and their cardboard end at the box
+  shape: { width: 700, height: 560, spikes: 11, depth: 0.3, seed: 7, paint: ["var(--paper-red)", "var(--paper-green)", "var(--paper-blue)", "var(--paper-yellow)", "var(--paper-purple)"], paintInset: 26, paintWidth: 12, edge: 8, margin: 0, paperReach: 0.4, pieces: 5, spread: 23 },   // the paper up to the corrugated rim, as on the page's other pieces;   // the ring 26 in from the edge: pushed out, the pieces and their cardboard end at the box
   cards: 10,   // a card wider than with paper alone: the ring sits further in, to leave room for the pieces' cardboard
 };
 

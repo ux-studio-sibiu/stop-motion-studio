@@ -3,8 +3,7 @@
 // paper on cardboard, _cardboard.scss) can set the light ones again inside it, in both schemes.
 
 @mixin light-colours {
-  --color-bg: #fbf7f0;
-  --color-studio: #eeeeee;   // the studio's background, under the graph paper
+  --color-studio: #eeeeee;   // the page behind everything; in the studio and home, under the graph paper
   --color-surface: #ffffff;
   --color-ink: #1f2433;
   --color-muted: #6a7184;
@@ -17,14 +16,12 @@
   --color-danger: #b3261e;     // deleting; darker than capture red so the two never look alike
   --color-stage: #15171c;      // behind photos, dark in both schemes
   --color-stage-ink: #b9bfcc;
-  --color-letterbox: #3a3d45;  // dark grey round a picture of another shape than its box (a project card's cover: the safe zone)
   --color-scrim: rgb(0 0 0 / 0.55);   // behind labels on photos: the stage note, picture numbers
 
   color-scheme: light;
 }
 
 @mixin dark-colours {
-  --color-bg: #14161c;
   --color-studio: #101217;
   --color-surface: #1d2029;
   --color-ink: #eef0f5;

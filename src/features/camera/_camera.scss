@@ -30,7 +30,7 @@
       display: grid;
       gap: var(--space-1);
       width: 100%;
-      font-size: var(--text-label);
+      font-size: var(--text-small);
       font-weight: 700;
 
       input { width: 100%; }
@@ -62,7 +62,7 @@
     .lock-note {
       margin: 0;
       color: var(--color-muted);
-      font-size: var(--text-hint);
+      font-size: var(--text-body);
       text-align: center;
     }
 

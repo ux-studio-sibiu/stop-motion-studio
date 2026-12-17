@@ -14,55 +14,80 @@ import { renderCover, thumbCover } from "./cover";
 export const covers = createImageCache();
 const coverKeys = new Map<string, string>();   // each animation's drawn cover now, by animation id
 
-// sizeOf: bytes each animation's pictures take (step 21), so a child can see what to delete.
-export type ProjectList = { projects: Project[]; coverOf: Readonly<Record<string, string | undefined>>; sizeOf: Readonly<Record<string, number>> };
+// sizeOf: bytes each animation's pictures take (step 21), so a child can see what to delete; null
+// until they're added up. coverOf: an animation not in it has its cover still on the way; undefined,
+// it has none.
+export type ProjectList = { projects: Project[]; coverOf: Readonly<Record<string, string | undefined>>; sizeOf: Readonly<Record<string, number>> | null };
 
 // Every saved project, newest first, kept up to date (a capture in another tab moves its
-// project to the top). Null until the first answer. Covers load before the list updates, so a
-// card never renders without its picture. Animations without pictures are thrown away first
-// (discardEmptyProjects: a New that never took a picture), so they never show up as cards.
+// project to the top). Null until the first answer. The list comes as soon as the project records
+// are read, which is quick; their covers and sizes, which mean reading pictures, fill in after.
+// Animations without pictures are thrown away (discardEmptyProjects: a New that never took a
+// picture), and left out until that's done, so they never show up as cards.
 export function useProjects(): ProjectList | null {
   const [list, setList] = useState<ProjectList | null>(null);
 
   useEffect(() => {
     const repository = appRepository();
-    let latest = 0;
-    let stop = () => {};
+    const wanted = new Map<string, string>();   // each animation's newest version, by animation id
+    let all: Project[] | null = null;
+    let cleared = false;   // the empty ones have been thrown away
+    let latestSizes = 0;
     let stopped = false;
 
-    const watch = () => repository.watchProjects(async (projects) => {
-      const mine = ++latest;
-      const sizes = repository.projectSizes();
-      const stale: string[] = [];   // covers of older versions, let go once the new list is on screen
-      // Each cover drawn sharp from the first picture (renderCover), once per version of the
-      // animation (its id and when it last changed); the small thumbnail, cut the same way, if that fails.
-      const entries = await Promise.all(projects.map(async (project) => {
+    // A cover that's ready, kept and shown, unless the animation has changed since it was asked for.
+    const keep = (id: string, version: string, cacheKey: string | undefined, blob?: Blob) => {
+      if (wanted.get(id) !== version) return;
+      const before = coverKeys.get(id);
+      if (cacheKey && blob) {
+        coverKeys.set(id, cacheKey);
+        covers.put(cacheKey, blob);
+      }
+      if (!stopped) setList((now) => now && { ...now, coverOf: { ...now.coverOf, [id]: cacheKey } });
+      // The animation changed: its old cover goes, once the new one is on screen.
+      if (before && blob && before !== cacheKey) setTimeout(() => covers.delete(before), 1000);
+    };
+
+    // Each cover drawn sharp from the first picture (renderCover), once per version of the
+    // animation (its id and when it last changed); the small thumbnail, cut the same way, if that fails.
+    const draw = async (project: Project, key: string) => {
+      const drawn = await renderCover(project).catch((error) => { console.warn("Couldn't draw a cover", error); return null; });
+      if (drawn) return keep(project.id, key, key, drawn);
+      const thumb = await repository.getCover(project.id);
+      if (!thumb) return keep(project.id, key, undefined);
+      keep(project.id, key, `${key}:thumb`, await thumbCover(project, thumb.blob));
+    };
+
+    const show = () => {
+      if (!all || stopped) return;
+      const projects = cleared ? all : all.filter((project) => project.frameIds.length > 0);
+      const coverOf: Record<string, string | undefined> = {};
+      for (const project of projects) {
         const key = `${project.id}:${project.updatedAt}`;
-        if (covers.get(key)) return [project.id, key] as const;
-        const drawn = await renderCover(project).catch((error) => { console.warn("Couldn't draw a cover", error); return null; });
-        const keep = (cacheKey: string, blob: Blob) => {
-          const before = coverKeys.get(project.id);
-          if (before && before !== cacheKey) stale.push(before);   // the animation changed: its old cover goes
-          coverKeys.set(project.id, cacheKey);
-          covers.put(cacheKey, blob);
-          return [project.id, cacheKey] as const;
-        };
-        if (drawn) return keep(key, drawn);
-        const thumbKey = `${key}:thumb`;
-        if (covers.get(thumbKey)) return [project.id, thumbKey] as const;
-        const thumb = await repository.getCover(project.id);
-        return thumb ? keep(thumbKey, await thumbCover(project, thumb.blob)) : ([project.id, undefined] as const);
-      }));
-      const sizeOf = await sizes;
-      if (mine === latest) setList({ projects, coverOf: Object.fromEntries(entries), sizeOf });
-      setTimeout(() => { for (const key of stale) covers.delete(key); }, 1000);
+        const asked = wanted.get(project.id) === key;
+        wanted.set(project.id, key);
+        if (covers.get(key)) { coverOf[project.id] = key; continue; }
+        const before = coverKeys.get(project.id);   // the older version's, while the new one is drawn
+        if (before && covers.get(before)) coverOf[project.id] = before;
+        if (!asked) void draw(project, key).catch((error) => { console.warn("Couldn't draw a cover", error); keep(project.id, key, undefined); });
+      }
+      setList((now) => ({ projects, coverOf: { ...now?.coverOf, ...coverOf }, sizeOf: now?.sizeOf ?? null }));
+    };
+
+    const stop = repository.watchProjects((projects) => {
+      all = projects;
+      show();
+      const mine = ++latestSizes;
+      void repository.projectSizes().then((sizeOf) => {
+        if (mine === latestSizes && !stopped) setList((now) => now && { ...now, sizeOf });
+      }, (error) => console.warn("Couldn't add up the sizes", error));
     }, (error) => console.error("Couldn't read the projects", error));
 
     void discardEmptyProjects(repository)
       .then((ids) => ids.forEach(forgetAnimation), (error) => console.warn("Couldn't clear empty animations", error))
-      .then(() => { if (!stopped) stop = watch(); });
+      .then(() => { cleared = true; show(); });
 
-    return () => { latest++; stopped = true; stop(); };   // the covers stay, for the next visit (coming back from the studio)
+    return () => { stopped = true; stop(); };   // the covers stay, for the next visit (coming back from the studio)
   }, []);
 
   return list;

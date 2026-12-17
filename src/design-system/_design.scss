@@ -1,16 +1,71 @@
 @use "@/styles/cardboard" as *;
+@use "@/styles/breakpoints" as *;
+@use "@/studio/styles/pieces";
 
 // The design system page (Part 8b): its own layout only. The specimens are styled by the studio's
 // stylesheets; nothing here changes how a specimen looks, except to give it room.
+
+// The studio's graph paper, on the body: across the whole window, past the page's own width.
+// Clipped sideways: 100vw, the stuck filter bar's width, counts the scrollbar too.
+html:has(.nsc-design) body {
+  @include pieces.graph-paper;
+  overflow-x: clip;
+}
+
 .nsc-design {
   max-width: 76rem;
   margin: 0 auto;
   padding: var(--space-4) var(--space-3) 6rem;
 
-  .ds-masthead { margin-bottom: var(--space-4); }
-  .ds-eyebrow { margin: 0; color: var(--color-muted); font-size: 0.875rem; font-weight: 700; }
-  h1 { margin: 0.25rem 0 0.5rem; font-size: 2.25rem; font-weight: 900; }
-  .ds-lede { max-width: 40rem; margin: 0 0 var(--space-3); color: var(--color-muted); }
+  // The title fills the first screen, the filters at its foot, so the first section starts below the
+  // fold. 4rem: the filter bar's height.
+  .ds-masthead {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100dvh - var(--space-4) - 4rem);
+  }
+
+  // The page's own title, in cardboard letters cut from the big piece (cardboard-letter-tile), as
+  // the home page's is: three rows, each centred, CARDBOARD then CRAFT on a burst,
+  // a few laid a little crooked (--tilt, on the letter, within --tilt-max here), then DESIGN SYSTEM
+  // on one bare card that grows to fit it (nsc-cardboard-word), at --size.
+  h1 {
+    --size: clamp(2.75rem, 1rem + 6vw, 4.75rem);
+    --letter-size: calc(var(--size) * 2);
+    --smaller-letter-size: calc(var(--letter-size) * 0.7);   // CARDBOARD, the widest word
+    --tilt-max: 6deg;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--letter-size) * 0.08);
+    margin: 2.5rem 0;
+
+    .ds-letter-word.is-smaller { --letter-size: var(--smaller-letter-size); }
+
+    // The burst with a cut-out either side: the monster on its left, the red rocket on its right. All
+    // three shrink together on a narrow screen.
+    .ds-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(var(--letter-size) * 0.55);
+      width: 100%;
+
+      img { position: relative; top: 4.375rem; min-width: 0; height: auto; filter: drop-shadow(0 0.25rem 0.3rem rgb(0 0 0 / 0.2)); }
+      .title-monster { width: calc(var(--letter-size) * 0.95); }
+      .title-rocket { width: calc(var(--letter-size) * 0.75); }
+
+      @include respond-to-max("tablet") { gap: var(--space-2); margin-bottom: 4.375rem; }
+    }
+
+    .ds-title-burst {
+      flex: none;
+      width: min(60%, calc(var(--letter-size) * 2.1));
+
+      .burst-word { font-family: "Lilita One", "Fredoka", system-ui, sans-serif; font-size: calc(var(--letter-size) * 0.425); font-weight: 400; line-height: 1; color: var(--cardboard-ink, #1f1c19); }
+    }
+  }
 
   .ds-contents {
     position: sticky;
@@ -18,47 +73,83 @@
     z-index: 10;
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-2);
     padding: var(--space-2) 0;
-    background: var(--color-bg);
 
-    a {
-      padding: 0.25rem 0.75rem;
-      border: var(--line-width) solid var(--color-border);
-      border-radius: 999px;
-      color: var(--color-ink);
-      font-size: 0.875rem;
-      font-weight: 700;
+    // Stuck to the top: yellow paper across the whole window, its buttons where they were, casting a
+    // slight shadow on the page passing under it.
+    &.is-stuck {
+      margin-inline: calc(50% - 50vw);
+      padding-inline: calc(50vw - 50%);
+      background: var(--paper-yellow);
+      box-shadow: 0 0.25rem 0.5rem rgb(0 0 0 / 0.18);
+    }
+
+    // On phones one row to scroll sideways, so what sticks at the top stays small; Clear stays in view.
+    @include respond-to-max("tablet") {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      overflow-x: auto;
+      padding-inline: var(--space-1);
+
+      > * { flex: none; }
+      > button.ds-clear { position: sticky; right: 0; z-index: 1; }
+    }
+
+    // The filters: the studio's cardboard buttons, the picked one in green paper.
+    > a,
+    > button {
+      @include cardboard-button(5px, $lift: false);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      min-height: calc(var(--hit) * 0.8);
+      padding: 0.2rem 0.5rem;
+      color: var(--cardboard-ink);
+      font: inherit;
+      font-size: calc(var(--text-body) * 0.8);
+      font-weight: 800;
       text-decoration: none;
+      cursor: pointer;
+    }
 
-      &:hover { border-color: var(--color-focus); }
+    > a[aria-current] {
+      --paint: var(--color-go);
+      color: var(--color-on-strong);
+
+      &:hover::before { background-image: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12)); }
     }
   }
 
   .ds-section {
     padding-top: var(--space-4);
-    scroll-margin-top: 3.5rem;   // clear of the sticky contents
+    scroll-margin-top: 4.5rem;   // clear of the sticky contents
   }
 
   .ds-section-title { margin: 0 0 0.25rem; font-size: 1.5rem; font-weight: 900; }
   .ds-intro { margin: 0 0 var(--space-3); color: var(--color-muted); }
 
+  // Rows that fill the width: each card starts at --basis (the basis prop) and grows, so none
+  // is left beside an empty space.
   .ds-specimens {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-3);
   }
 
   .ds-specimen {
     display: grid;
     grid-template-rows: 1fr auto;
+    flex: 1 1 min(100%, var(--basis, 20rem));
+    min-width: 0;
     margin: 0;
     overflow: hidden;
     border: 1px solid var(--color-line);
     border-radius: var(--radius);
-    background: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface));   // a quiet backdrop, so white specimens show
+    background: var(--color-surface);
 
-    &.is-wide { grid-column: 1 / -1; }
+    &.is-wide { flex-basis: 100%; }
 
     figcaption {
       display: grid;
@@ -80,8 +171,9 @@
   .ds-label { font-size: 0.9375rem; font-weight: 800; }
   .ds-note { color: var(--color-muted); font-size: 0.8125rem; }
 
-  .ds-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .ds-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); }
   .ds-stack { display: grid; gap: var(--space-3); }
+  .ds-stack > .playback-bar { grid-area: auto; }   // the studio grid's place for it would lay the bars over each other, off to the side
 
   .ds-swatch {
     width: 2.5rem;
@@ -108,7 +200,7 @@
   .ds-type p { margin: 0 0 0.25rem; }
 
   // The Cardboard section's sample pieces: the mixins on plain boxes.
-  .ds-pieces { gap: var(--space-4); }
+  .ds-pieces { flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 
   .ds-cardboard {
     @include cardboard(8px, $shadow: box);
@@ -117,11 +209,60 @@
     width: 7rem;
     height: 5rem;
     color: var(--cardboard-ink);
-    font-size: var(--text-small);
+    font-size: var(--text-body);
     font-weight: 800;
 
     &.has-paper { @include cardboard-paper; }
-    &.is-coloured { --paint: #f2c12e; }   // the home page's yellow
+    &.is-lifted { @include cardboard-lift; }
+  }
+
+  // Letters and panels from the cardboard letters font (cardboard-letters.css): a letter a tile
+  // (cardboard-letter-tile, cut from the big piece as the title's and the home page's are), a word
+  // or two a row (.ds-letter-word), a phrase on one card that grows to fit it (nsc-cardboard-word),
+  // a panel of any size (nsc-cardboard-sheet).
+  :is(.ds-cardboard-letters, h1) {
+    // A word of letters, at --letter-size where the title sets one (bigger than DESIGN SYSTEM's
+    // card, which stays at --size); the same as --size where it doesn't (the specimen below). Wraps
+    // (centred) rather than overflowing the page, where a word is wider than it: at --letter-size,
+    // CARDBOARD, the widest, doesn't fit a narrow window on one line.
+    .ds-letter-word {
+      --size: var(--letter-size, var(--size));
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: calc(var(--size) * 0.02 + 2.5px);
+    }
+
+    .nsc-cardboard-letter {
+      --edge: calc(var(--size) * 0.11);
+      @include cardboard-letter-tile;
+    }
+  }
+
+  .ds-cardboard-letters {
+    --size: 6.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: calc(var(--size) * 0.02 + 2.5px);
+  }
+
+  .ds-cardboard-panels {
+    --size: 3.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-3);
+
+    .nsc-cardboard-sheet {
+      --sheet-width: 9rem;
+      --sheet-height: 6rem;
+      padding: var(--space-2);
+      font-size: 1.0625rem;
+      font-weight: 800;
+      text-align: center;
+    }
   }
 
   // The token board: the groups flow into columns; each token a row of its look and its name.
@@ -129,27 +270,6 @@
   .ds-specimen.is-board figcaption { border-radius: 0 0 var(--radius) var(--radius); }
 
   .ds-token-board { columns: 14rem; column-gap: var(--space-4); }
-
-  // While Alt or Ctrl+Alt is held, the cursor over a colour token says what a click will do
-  // (colourCopy.ts: an eyedropper to copy, a syringe to paste).
-  .ds-token[data-colour-token] { cursor: var(--ds-copy-cursor, default); }
-
-  // What Alt+click copied, or Ctrl+Alt+click pasted: a small note at the bottom of the window.
-  .ds-copy-note {
-    position: fixed;
-    bottom: var(--space-4);
-    left: 50%;
-    z-index: 30;
-    margin: 0;
-    padding: var(--space-2) var(--space-4);
-    border-radius: 999px;
-    background: var(--color-ink);
-    color: var(--color-surface);
-    font-size: var(--text-hint);
-    font-weight: 700;
-    translate: -50% 0;
-    pointer-events: none;
-  }
 
   .ds-token-group {
     break-inside: avoid;
@@ -217,22 +337,123 @@
   // Room for things the studio lays out with its grid.
   // The side panel's scope (its field and swatch styles) without its frame.
   .ds-loose { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
-  .ds-in-place { position: relative; max-width: 100%; }   // the floating panel, not fixed to the window
+  .ds-in-place { position: relative; max-width: 100%; margin-inline: auto; }   // the floating panel, not fixed to the window
   .ds-stage-box { height: 22rem; }
-  .ds-stage-box.is-small { height: 14rem; }
   .ds-picture { position: absolute; inset: 0; }
-  .ds-panel-frame { display: grid; grid-template-columns: 22rem; justify-content: center; height: 26rem; }
+  .ds-panel-frame { display: grid; grid-template-columns: minmax(0, 22rem); justify-content: center; height: 26rem; }
+  .ds-panel-frame > .nsc-side-panel { display: grid; }   // the studio hides it on phones; here it shows
   .ds-scroller { display: grid; height: 14rem; margin-left: 0; }
-  .ds-timeline { margin: 3.5rem 0 0; }   // room for its tools tab, which sticks up; not out to the window's sides
+  // The timeline as a whole piece in its card, with room round it: in the studio it's docked to the
+  // window's bottom and sides, so only its top edge is drawn there; here all four are.
+  .ds-timeline {
+    margin: 4.5rem var(--space-3) var(--space-3);   // the top: room for its tools tab, which sticks up
+    border-width: var(--edge);
+    border-image-width: var(--edge);
+    grid-template-columns: minmax(0, 1fr);   // or the tracks widen it past its card
+
+    .timeline-scroll { overflow-x: auto; padding-bottom: var(--space-2); }   // a scrollbar only where it doesn't fit
+    .timeline-tools { flex-wrap: wrap; }
+
+    // The tab's left edge runs on into the timeline's.
+    @include respond-to("tablet") {
+      .timeline-tools { left: calc(-1 * var(--edge)); border-left-width: var(--edge); border-image-width: var(--edge) 0 0 var(--edge); }
+      .timeline-tools::before { left: 0; }
+    }
+  }
   .ds-rail { min-height: 15rem; }   // Save and Help hang under the back arrow
+  .ds-button-groups { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-4) 6rem; }
+  .ds-button-groups .ds-rail { min-width: 6rem; }   // Save and Help float under the arrow, taking no room of their own
   .ds-menu-room { display: grid; align-content: end; min-height: 17rem; }   // the menus open upwards
-  .ds-inline { position: static; width: auto; translate: none; }
+  .ds-notices > .nsc-storage-notice { position: static; width: 100%; max-width: 50rem; margin-inline: auto; translate: none; }
   .ds-capture { display: grid; justify-items: center; }
+
+  // The capture view's Play (its own screen's rules don't reach here), at its full size.
+  .ds-capture-play {
+    --control-size: 3.5rem;
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+
+    > .icon-button.play-button {
+      @include pieces.capture-top-button;
+      @include pieces.capture-play;
+    }
+  }
   .ds-camera-tab { display: grid; width: 20rem; height: 22rem; padding: var(--space-3); }   // tall enough for the list of cameras over the capture button
   .ds-flat { padding-top: 0; border-top: 0; }
+  .ds-camera-tab, .ds-scroller { margin-inline: auto; }
+  .ds-scroller { width: min(100%, 22rem); }
+  .ds-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: start; gap: var(--space-4); padding: var(--space-2); }
+  .ds-fields .ds-row { justify-content: flex-start; column-gap: var(--space-3); }
+  .ds-fields .ds-stack { align-content: start; }
+  .ds-panel-frame > .nsc-side-panel, .ds-menu-room > .playback-bar { grid-area: auto; }   // the studio grid's places would push them off centre
+  .ds-menu-room { min-height: 27rem; }   // the whole of the taller open menu, See-through's
+  .nsc-objects-panel .tiles { justify-content: center; }
 }
 
-.nsc-design .ds-cards { margin: 0; padding: 0; list-style: none; }
+// The cardboard letters section (CardboardLetters.tsx).
+.nsc-design {
+  .ds-letters { display: grid; gap: var(--space-3); justify-items: center; width: 100%; }
+  .ds-letters .ds-cardboard-letters, .ds-cardboard-letters:has(.letter-button) { justify-content: center; }
+
+  .ds-letter-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-3);
+    font-weight: 800;
+
+    label { display: flex; align-items: center; gap: var(--space-2); }
+    select { padding: var(--space-2) 2.25rem var(--space-2) var(--space-2); font: inherit; }   // room for the caret
+  }
+
+  .ds-text {
+    width: min(100%, 32rem);
+    padding: var(--space-2) var(--space-3);
+    border: var(--line-width) solid var(--color-border);
+    border-radius: var(--radius-small);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  .letter-button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+  .ds-special { display: grid; justify-items: center; gap: var(--space-2); font-size: var(--text-small); }
+  .ds-phrase-line { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-4); --size: 4rem; }
+  .ds-phrase-word { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
+  .ds-phrase-line .nsc-cardboard-letter { --edge: calc(var(--size) * 0.11); @include cardboard-letter-tile; }
+  .ds-phrase-line .nsc-cardboard-word { --size: 4rem; }
+  .ds-sheets { gap: var(--space-4); --sheet-width: min(300px, 70vw); }
+
+  .ds-bursts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-4);
+    width: 100%;
+    --size: 3.5rem;
+
+    .nsc-cardboard-burst { width: min(100%, 22rem); }
+    .nsc-cardboard-burst.is-small { width: min(100%, 14rem); }
+  }
+
+  .ds-cutouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: var(--space-3);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li { display: grid; justify-items: center; gap: var(--space-1); color: var(--color-muted); font-size: var(--text-small); }
+    img { width: 5.5rem; height: 5.5rem; object-fit: contain; }
+  }
+}
+
+// Cards at the size they have on the home page, side by side.
+.nsc-design .ds-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 20rem)); justify-content: center; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 
 // The Words section's do's and don'ts: a tick or a cross, then the rule.
 .ds-rules {

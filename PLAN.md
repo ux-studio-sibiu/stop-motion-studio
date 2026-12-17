@@ -105,7 +105,7 @@ src/
 ├── store/                       editorStore + slices
 ├── studio/                      the studio screen: Studio.tsx, the stage, side panel, playback bar, timeline/ + .scss
 ├── features/                    one folder per feature (camera, picture, onion-skin, ...), placed by Studio.tsx
-├── design-system/               the /design page: every part of the interface, and the token panel
+├── design-system/               the /design page: every part of the interface, and the design tokens
 └── styles/                      tokens (globals, _colours), breakpoints, the cardboard mixins
 ```
 

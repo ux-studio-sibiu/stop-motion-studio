@@ -628,9 +628,24 @@ test.describe("demo animations", () => {
     await expect(projects.cards()).toHaveCount(4);   // and not added twice
   });
 
-  test("while they're on their way, the page says so instead of \"No animations yet\"", async ({ projects, page }) => {
+  test("while they're on their way, each has a card with its name and picture count", async ({ projects, page }) => {
     let release = () => {};
     const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/demos/demos.zip", async (route) => { await held; await route.continue(); });
+    await projects.open();
+    await expect(projects.cards().locator(".name")).toHaveText(DEMOS);
+    await expect(projects.cards().locator(".picture-count")).toHaveText(["35 pictures", "20 pictures", "30 pictures", "9 pictures"]);
+    await expect(page.getByRole("button", { name: "Delete Names" })).toBeDisabled();
+    await expect(page.getByText(/No animations yet/)).toHaveCount(0);
+    release();
+    await expect(projects.cards().getByRole("button", { name: /^Rename / })).toHaveText(DEMOS, { timeout: 20_000 });
+    await expect(projects.cards()).toHaveCount(4);   // the placeholders gone
+  });
+
+  test("without their list, the page says they're on their way instead of \"No animations yet\"", async ({ projects, page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/demos/demos.json", (route) => route.fulfill({ status: 404 }));
     await page.route("**/demos/demos.zip", async (route) => { await held; await route.continue(); });
     await projects.open();
     await expect(page.getByRole("status").filter({ hasText: "Adding the demo animations…" })).toBeVisible();
@@ -721,7 +736,7 @@ test("on a device set to dark mode the page stays light, as the studio's capture
   const backdrop = page.locator(".nsc-home-page");
   await expect(backdrop).toHaveCSS("background-color", "rgb(238, 238, 238)");   // --color-studio, light
   expect(await backdrop.evaluate((element) => getComputedStyle(element, "::before").backgroundColor)).toBe("rgb(31, 36, 51)");   // the lines in dark ink
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(251, 247, 240)");   // and round it
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(238, 238, 238)");   // and round it
   await page.getByRole("button", { name: "Settings" }).click();
   await expect(page.getByRole("dialog")).toHaveCSS("color", "rgb(31, 36, 51)");   // its window too
 });

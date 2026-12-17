@@ -55,20 +55,20 @@
   svg { flex: none; }
 }
 
-// The two big round buttons kids look for: capture and play.
+// The big round button kids look for: capture.
 .big-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--hit-big);
-  height: var(--hit-big);
+  width: 5.5rem;
+  height: 5.5rem;
   border: 0;
   border-radius: 50%;
   font: inherit;
   cursor: pointer;
-  box-shadow: var(--shadow-press);
+  box-shadow: 0 0.375rem 0 rgb(0 0 0 / 0.18);
 
-  &:active:not(:disabled) { transform: translateY(0.25rem); box-shadow: var(--shadow-pressed); }
+  &:active:not(:disabled) { transform: translateY(0.25rem); box-shadow: 0 0.125rem 0 rgb(0 0 0 / 0.18); }
   &:disabled { opacity: 0.45; cursor: default; }   // the normal pointer: no red "not allowed" sign
 
   &.is-capture { background: var(--color-accent); color: var(--color-on-strong); }

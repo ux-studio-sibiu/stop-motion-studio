@@ -10,7 +10,6 @@
   @include light-colours;   // _colours.scss
 
   --hit: 3.5rem;               // smallest touch target (56px)
-  --hit-big: 5.5rem;           // capture / play
   --line-width: 2px;   // every outline: buttons, fields, stage, side panel and its tabs, timeline and its tab, dropdowns (hairlines stay 1px)
   --radius: 1rem;
   --radius-small: 0.625rem;
@@ -18,23 +17,23 @@
   --space-2: 0.5rem;
   --space-3: 1rem;
   --space-4: 1.5rem;
-  --timeline-height: 12.25rem;  // tools, ruler, a picture track tall enough to tap, and the overlay track
 
-  // Shadows: floating things (menus, notices), things being dragged, a big button's depth.
+  // The shadow of floating things: menus, notices, things being dragged.
   --shadow-floating: 0 8px 24px rgb(0 0 0 / 0.15);
-  --shadow-dragged: 0 6px 18px rgb(0 0 0 / 0.28);
-  --shadow-press: 0 0.375rem 0 rgb(0 0 0 / 0.18);
-  --shadow-pressed: 0 0.125rem 0 rgb(0 0 0 / 0.18);
+
+  // Coloured paper, pasted on cardboard (--paint: var(--paper-red), or any colour of its own): primaries, the same in
+  // both themes. White paper is the cardboard's own --cardboard-paper.
+  --paper-red: #d9302a;
+  --paper-yellow: #f2c12e;
+  --paper-green: #2a9d4a;
+  --paper-blue: #1e6fd0;
+  --paper-purple: #8a3fd0;
 
   // Text sizes, smallest first.
-  --text-tiny: 0.6875rem;      // ruler marks, picture numbers
-  --text-caption: 0.75rem;     // small notes, overlay bars
-  --text-label: 0.8125rem;     // field labels
-  --text-hint: 0.875rem;       // hints, muted help
-  --text-small: 0.9375rem;     // notices, secondary text
-  --text-body: 1rem;
-  --text-title: 1.125rem;      // panel titles
-  --text-heading: 1.5rem;      // page headings
+  --text-small: 0.8125rem;     // labels, small notes, timeline numbers
+  --text-body: 0.9375rem;      // body text, hints, notices
+  --text-title: 1.125rem;      // panel and card titles
+  --text-heading: 1.5rem;      // window and page headings
 }
 
 @media (prefers-color-scheme: dark) {
@@ -62,7 +61,7 @@ html {
 }
 
 body {
-  background: var(--color-bg);
+  background: var(--color-studio);
   color: var(--color-ink);
   font-family: var(--font-ui), system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: var(--text-body);

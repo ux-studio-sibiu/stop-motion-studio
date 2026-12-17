@@ -11,6 +11,11 @@ export function StorageNotice() {
   const notice = useEditor((state) => state.storageNotice);
   if (!notice) return null;
   const full = notice === "full";
+  return <StorageMessage full={full} onClose={() => editorStore.getState().setStorageNotice(null)} />;
+}
+
+// The message itself, with no store of its own: the design page shows it too.
+export function StorageMessage({ full, onClose }: { full: boolean; onClose: () => void }) {
   return (
     <div className={`nsc-storage-notice${full ? " is-full" : ""}`} role={full ? "alert" : "status"}>
       <HardDrive size={22} aria-hidden="true" />
@@ -19,7 +24,7 @@ export function StorageNotice() {
           ? <><strong>There&apos;s no room left on this device.</strong> That wasn&apos;t saved. Delete pictures or animations you don&apos;t need, then try again.</>
           : <><strong>This device is almost full.</strong> Delete animations you don&apos;t need to make room for more pictures.</>}
       </p>
-      <button type="button" className="icon-button is-small" aria-label="Close message" onClick={() => editorStore.getState().setStorageNotice(null)}><X size={18} /></button>
+      <button type="button" className="icon-button is-small" aria-label="Close message" onClick={onClose}><X size={18} /></button>
     </div>
   );
 }

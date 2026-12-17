@@ -156,7 +156,7 @@
   color: var(--color-ink);
 
   > svg { flex: none; color: var(--color-muted); }
-  p { flex: 1; margin: 0; font-size: var(--text-small); }
+  p { flex: 1; margin: 0; font-size: var(--text-body); }
 
   &.is-full {
     border-color: var(--color-accent);

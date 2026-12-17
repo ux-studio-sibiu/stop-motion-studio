@@ -116,9 +116,10 @@ src/core/       plain TypeScript: model, commands, playback, renderer, export, s
 src/adapters/   browser and library code behind core interfaces: storage, camera, encoders
 src/store/      Zustand editor state
 src/studio/     the studio screen and its SCSS; timeline/ for the timeline
+src/capture/    the capture view for phones and tablets, the other screen of /studio
 src/features/   one folder per feature (camera, picture, objects, draw, sounds, exports...), placed by Studio.tsx
 src/projects/   the projects page (home): its intro, the cards, backup and restore
-src/design-system/ the /design page: every part of the interface, and the token panel
+src/design-system/ the /design page: every part of the interface, and the design tokens
 src/offline/    the service worker's page side: registering it, the Update notice, the install offer
 scripts/        build helpers: sw.js (the service worker) and build-offline.mjs, which writes it into out/
 src/styles/     tokens (globals, _colours), breakpoints, the cardboard mixins

@@ -6,6 +6,8 @@
 // made lighter (JPEG quality 75, mozjpeg: about half the size, no difference to see), unless that
 // saves less than a tenth, so a backup taken from the demos isn't compressed twice. Thumbnails stay.
 // The backups go in reverse: the last restored is the newest, so the first in the list.
+// Also writes demos.json beside it: each demo's name and picture count, in the order shown, which the
+// home page shows as placeholder cards while the zip downloads.
 // To change one demo: unzip public/demos/demos.zip, replace its backup, run this with all of them.
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -31,6 +33,7 @@ try {
 
 const stored = (bytes) => [bytes, { level: 0 }];   // JPEGs don't shrink in a zip
 const demos = [];
+const list = [];   // demos.json
 for (const file of files) {
   const name = basename(file).replace(/\.zip$/i, "");
   const entries = unzipSync(new Uint8Array(readFileSync(file)));
@@ -52,9 +55,11 @@ for (const file of files) {
     packed[path] = stored(kept);
   }
   demos.push([`${name}.zip`, zipSync(packed)]);
+  list.push({ file: `${name}.zip`, name, pictures: manifest.frames.length });
   console.log(`${name}: photos ${Math.round(before / 1024)} KB -> ${Math.round(after / 1024)} KB`);
 }
 
 const all = zipSync(Object.fromEntries(demos.reverse().map(([name, bytes]) => [name, stored(bytes)])));
 writeFileSync(out, all);
+writeFileSync(join(dirname(out), "demos.json"), `${JSON.stringify(list, null, 2)}\n`);
 console.log(`${out}: ${(all.length / 1024 / 1024).toFixed(1)} MB, ${demos.length} animations`);

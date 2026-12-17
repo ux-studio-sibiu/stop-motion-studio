@@ -1,6 +1,8 @@
 "use client";
 
 import { ChevronDown, Layers } from "lucide-react";
+import type { Ref } from "react";
+import type { OnionSkin } from "@/store/editorStore";
 import { editorStore, useEditor } from "@/store/useEditor";
 import { useDropdown } from "@/studio/useDropdown";
 
@@ -10,14 +12,17 @@ import { useDropdown } from "@/studio/useDropdown";
 export function SeeThroughMenu() {
   const onion = useEditor((state) => state.onionSkin);
   const { open, toggle, ref } = useDropdown();
-  const set = editorStore.getState().setOnionSkin;
+  return <SeeThroughView onion={onion} open={open} menuRef={ref} onToggle={toggle} set={editorStore.getState().setOnionSkin} />;
+}
 
+// The button and its options as they look, with no store of their own: the design page shows them too.
+export function SeeThroughView({ onion, open, menuRef, onToggle, set }: { onion: OnionSkin; open: boolean; menuRef?: Ref<HTMLDivElement>; onToggle: () => void; set: (changes: Partial<OnionSkin>) => void }) {
   return (
-    <div ref={ref} className="nsc-see-through option-menu">
+    <div ref={menuRef} className="nsc-see-through option-menu">
       <button type="button" className={`icon-button toggle${onion.on ? " is-on" : ""}`} aria-label="See-through" aria-pressed={onion.on} title="Show the picture before faintly on top, to line up the next one" onClick={() => set({ on: !onion.on })}>
         <Layers size={24} /><span className="desktop-only">See</span>
       </button>
-      <button type="button" className={`icon-button more${onion.on ? " is-on" : ""}`} aria-label="See-through options" aria-expanded={open} aria-haspopup="true" onClick={toggle}><ChevronDown size={20} /></button>
+      <button type="button" className={`icon-button more${onion.on ? " is-on" : ""}`} aria-label="See-through options" aria-expanded={open} aria-haspopup="true" onClick={onToggle}><ChevronDown size={20} /></button>
 
       {open && (
         <div className="options" role="group" aria-label="See-through options">

@@ -10,7 +10,7 @@
     .number-field {
       display: grid;
       gap: var(--space-1);
-      font-size: var(--text-label);
+      font-size: var(--text-small);
       font-weight: 700;
 
       .input { display: flex; align-items: center; gap: var(--space-1); }
@@ -29,7 +29,7 @@
     .slider {
       display: grid;
       gap: var(--space-1);
-      font-size: var(--text-label);
+      font-size: var(--text-small);
       font-weight: 700;
 
       input { width: 100%; margin: 0; accent-color: var(--color-go); }

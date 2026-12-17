@@ -306,7 +306,7 @@ test("on a phone set to dark mode it stays light: white graph paper with dark li
   await expect(view).toBeVisible();
   await expect(view).toHaveCSS("background-color", "rgb(238, 238, 238)");   // --color-studio, light
   expect(await view.evaluate((element) => getComputedStyle(element, "::before").backgroundColor)).toBe("rgb(31, 36, 51)");   // the lines in dark ink
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(251, 247, 240)");   // and round it
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(238, 238, 238)");   // and round it
 });
 
 test("the camera fills the screen, dimmed round the frame, which shows exactly the picture it takes; a picture shown has none round it", async ({ studio, page }, testInfo) => {

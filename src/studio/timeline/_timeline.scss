@@ -5,6 +5,9 @@
 
 // The timeline: tools, ruler, playhead, the track, dragging and the next-picture slot.
 .nsc-studio {
+  // The studio grid's row for the timeline (studio.scss); less where its tools are a tab (below).
+  --timeline-height: 12.25rem;   // tools, ruler, a picture track tall enough to tap, and the overlay track
+
   // A piece of bare cardboard (@/styles/cardboard, no paper on it), square, docked to the bottom
   // of the screen and running from edge to edge: it reaches through the studio's padding down and
   // to both sides, so only its top edge shows, the cardboard right to the window's sides, and its
@@ -186,7 +189,7 @@
     top: -4px;   // just above the line (into the room above the ruler)
     padding-left: 0.25rem;
     color: var(--cardboard-ink);
-    font-size: var(--text-tiny);
+    font-size: var(--text-small);
     font-weight: 700;
     line-height: 1;
     pointer-events: none;
@@ -235,7 +238,7 @@
     display: inline-block;
     padding: 0 var(--space-2);
     color: var(--row-line);   // as the dashed lines (what it's for: the row's tooltip)
-    font-size: var(--text-small);
+    font-size: var(--text-body);
     font-weight: 700;
     line-height: var(--lane-height);
     pointer-events: none;
@@ -267,7 +270,7 @@
       align-items: center;
       gap: 0.25rem;
       height: 100%;
-      font-size: var(--text-caption);
+      font-size: var(--text-small);
       font-weight: 700;
       white-space: nowrap;
       pointer-events: none;
@@ -325,7 +328,7 @@
     height: 2.53rem;   // a wide picture 4.5rem across; an upright one as tall
     aspect-ratio: var(--thumb-ratio, 16 / 9);
     border-radius: 6px;
-    box-shadow: var(--shadow-dragged), 0 0 0 2px var(--color-focus);
+    box-shadow: var(--shadow-floating), 0 0 0 2px var(--color-focus);
     transform: translate(-50%, -70%) rotate(-3deg);
     pointer-events: none;
     z-index: 50;
@@ -349,7 +352,7 @@
       border-radius: 999px;
       background: var(--color-focus);
       color: var(--color-surface);
-      font-size: var(--text-label);
+      font-size: var(--text-small);
       font-weight: 800;
       line-height: 1.5rem;
       text-align: center;
@@ -387,7 +390,7 @@
     &:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
   }
 
-  .next-hint { font-size: var(--text-hint); font-weight: 800; line-height: 1.1; text-align: center; }
+  .next-hint { font-size: var(--text-body); font-weight: 800; line-height: 1.1; text-align: center; }
 
 }
 // The sound row (step 29b), at the bottom: its bars white like the overlay track's (told apart by

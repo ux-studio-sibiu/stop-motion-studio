@@ -78,21 +78,10 @@
     // paper green, as the desktop's Play.
     > .icon-button,
     .nsc-capture-options > .icon-button {
-      @include cardboard-button(8px, $lift: false);
-      width: var(--control-size);
-      height: var(--control-size);
-      min-width: var(--control-size);
-      min-height: var(--control-size);
-      padding: 0;
+      @include pieces.capture-top-button;
     }
 
-    > .icon-button.play-button {
-      --paint: var(--color-go);
-      color: var(--color-on-strong);
-
-      &:disabled { --paint: color-mix(in srgb, var(--color-go) 45%, var(--cardboard-paper)); }   // paler, not ready
-      &.is-primary { --paint: var(--color-accent); }   // playing: red, as the desktop's Pause
-    }
+    > .icon-button.play-button { @include pieces.capture-play; }
   }
 
   // The options' list, opening under the cog, and what Share did, said under it.
@@ -140,7 +129,7 @@
 
       .menu-note {
         margin: 0;
-        font-size: var(--text-hint);
+        font-size: var(--text-body);
         font-weight: 700;
 
         &.is-problem { color: var(--color-danger); }
@@ -157,7 +146,7 @@
       border-radius: var(--radius-small);
       background: var(--color-surface);
       color: var(--color-ink);
-      font-size: var(--text-hint);
+      font-size: var(--text-body);
       font-weight: 700;
 
       &.is-problem { color: var(--color-danger); }

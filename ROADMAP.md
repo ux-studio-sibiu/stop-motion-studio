@@ -528,6 +528,8 @@ styles. Removing the folder and its route removes the page, and nothing else cha
   the panel needs, and the test keeps it honest. The gallery's token tables (D1) read it.
 - **Check:** `npm test` fails if a token is added to `globals.scss` and not to the list.
 
+> D3 and D4 (tweaking tokens on the page) were removed on 2026-12-17: tokens are changed in the code.
+
 ### D3 · The floating tweak panel
 - **Builds:** a panel floating over the gallery, dragged by its title bar, opened and closed with
   Shift+T or a button: the tokens in their groups (from D2), each with a control for its kind (a

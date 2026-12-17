@@ -20,6 +20,13 @@ import { remembered } from "@/studio/remembered";
 // in the browser's storage anyway.
 
 const DEMOS = "/demos/demos.zip";
+const LIST = "/demos/demos.json";   // each demo's name and picture count, in the order shown (scripts/build-demos.mjs)
+
+// A demo on its way: what its placeholder card shows until it's saved.
+export type ComingDemo = { file: string; name: string; pictures: number };
+
+// The demos already saved in this browser, by their file name in the zip.
+const done = () => remembered.demosRestored.read() ?? [];
 
 // Adds the demos not in yet as new animations, each remembered as soon as it's saved, so an
 // interrupted first visit (closed, reloaded) adds the rest next time and none twice. Throws if the
@@ -27,23 +34,39 @@ const DEMOS = "/demos/demos.zip";
 async function addDemos(): Promise<void> {
   const response = await fetch(DEMOS);
   if (!response.ok) throw new Error(`${DEMOS}: ${response.status}`);
-  const done = () => remembered.demosRestored.read() ?? [];
   await importArchives(appRepository(), await response.blob(), {
     decode: decodePicture,
-    skip: (name) => done().includes(name),
-    onRestored: (name) => remembered.demosRestored.save([...done(), name]),
+    skip: (file) => done().includes(file),
+    onRestored: (file) => remembered.demosRestored.save([...done(), file]),
   });
 }
 
-// Whether the demos are being added now: the home page says so instead of "No animations yet".
+// The demos still to come, from the small list: fetched alongside the zip, much the quicker of the
+// two. Without it there are just no placeholders.
+async function listComing(): Promise<void> {
+  const response = await fetch(LIST);
+  if (!response.ok) return;
+  const list = (await response.json()) as ComingDemo[];
+  if (adding) setComing(list.filter((demo) => !done().includes(demo.file)));
+}
+
+// Whether the demos are being added now, and which: the home page shows a placeholder card for each.
 let adding = false;
+const NONE: readonly ComingDemo[] = [];
+let coming = NONE;
 const listeners = new Set<() => void>();
 function setAdding(now: boolean): void {
   adding = now;
+  if (!now) coming = NONE;
+  listeners.forEach((listener) => listener());
+}
+function setComing(list: readonly ComingDemo[]): void {
+  coming = list;
   listeners.forEach((listener) => listener());
 }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const useAddingDemos = () => useSyncExternalStore(subscribe, () => adding, () => false);
+export const useComingDemos = () => useSyncExternalStore(subscribe, () => coming, () => NONE);
 
 // The first visit's demos: added unless this browser has had them all. Remembered as done only once
 // they're in, so a first visit without the internet tries again next time. Two tabs opening at once
@@ -53,6 +76,7 @@ export function addDemosOnce(): void {
   if (started || remembered.demosAdded.read()) return;
   started = true;
   setAdding(true);
+  void listComing().catch(() => {});
   const add = async () => {
     if (remembered.demosAdded.read()) return;   // another tab, meanwhile
     await addDemos();

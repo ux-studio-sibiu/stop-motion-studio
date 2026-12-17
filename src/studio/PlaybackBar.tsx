@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Pause, Play } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { FPS_OPTIONS, safeZoneOf } from "@/core/model";
 import { zoneRect } from "@/core/render";
 import { editorStore, useEditor } from "@/store/useEditor";
@@ -17,16 +17,26 @@ export function PlaybackBar({ onSpeed, children }: { onSpeed: (from: number, to:
   const isPlaying = useEditor((state) => state.isPlaying);
   const loop = useEditor((state) => state.loop);
   const fps = useEditor((state) => state.project?.fps ?? 8);
-  const speedIndex = nearestOption(fps);
   const { open, toggle, ref } = useDropdown();
+
+  return (
+    <PlaybackView isPlaying={isPlaying} loop={loop} fps={fps} videoSize={<VideoSize />} open={open} menuRef={ref} onPlay={togglePlay} onToggle={toggle} onSpeed={(to) => onSpeed(fps, to)} onLoop={(on) => editorStore.getState().setLoop(on)}>
+      {children}
+    </PlaybackView>
+  );
+}
+
+// The bar as it looks, with no store of its own: the design page shows it too.
+export function PlaybackView({ isPlaying, loop, fps, videoSize, open, menuRef, onPlay, onToggle, onSpeed, onLoop, children }: { isPlaying: boolean; loop: boolean; fps: number; videoSize?: ReactNode; open: boolean; menuRef?: Ref<HTMLDivElement>; onPlay: () => void; onToggle: () => void; onSpeed: (to: number) => void; onLoop: (on: boolean) => void; children?: ReactNode }) {
+  const speedIndex = nearestOption(fps);
 
   // Green to play; red, the whole group, while playing (the stop look, with the pause icon). Never
   // greyed out: with no pictures yet, pressing it does nothing (the store's play()).
   const fill = isPlaying ? "is-primary" : "is-go";
   return (
     <footer className="playback-bar">
-      <div ref={ref} className="nsc-playback-options option-menu">
-        <button type="button" className={`icon-button toggle play ${fill}`} aria-label={isPlaying ? "Pause" : "Play"} title={`${isPlaying ? "Pause" : "Play"} (Enter)`} onClick={togglePlay}>
+      <div ref={menuRef} className="nsc-playback-options option-menu">
+        <button type="button" className={`icon-button toggle play ${fill}`} aria-label={isPlaying ? "Pause" : "Play"} title={`${isPlaying ? "Pause" : "Play"} (Enter)`} onClick={onPlay}>
           {isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}   {/* filled: solid shapes, like a player's */}
           {/* Both words in one spot, only one visible: the button keeps the width of the longer one. */}
           <span className="play-label" aria-hidden="true">
@@ -34,7 +44,7 @@ export function PlaybackBar({ onSpeed, children }: { onSpeed: (from: number, to:
             <span className={isPlaying ? undefined : "is-hidden"}>Pause</span>
           </span>
         </button>
-        <button type="button" className={`icon-button more ${fill}`} aria-label="Playback options" aria-expanded={open} aria-haspopup="true" title={`${FPS_OPTIONS[speedIndex]} pictures per second${loop ? ", loops" : ""}`} onClick={toggle}><ChevronDown size={20} /></button>
+        <button type="button" className={`icon-button more ${fill}`} aria-label="Playback options" aria-expanded={open} aria-haspopup="true" title={`${FPS_OPTIONS[speedIndex]} pictures per second${loop ? ", loops" : ""}`} onClick={onToggle}><ChevronDown size={20} /></button>
 
         {open && (
           <div className="options" role="group" aria-label="Playback options">
@@ -42,15 +52,15 @@ export function PlaybackBar({ onSpeed, children }: { onSpeed: (from: number, to:
               <span>Speed</span>
               <span className="range-ends">
                 <span aria-hidden="true">Slow</span>
-                <input type="range" min={0} max={FPS_OPTIONS.length - 1} step={1} value={speedIndex} aria-label="Speed" aria-valuetext={`${FPS_OPTIONS[speedIndex]} pictures per second`} onChange={(event) => onSpeed(fps, FPS_OPTIONS[Number(event.target.value)])} />
+                <input type="range" min={0} max={FPS_OPTIONS.length - 1} step={1} value={speedIndex} aria-label="Speed" aria-valuetext={`${FPS_OPTIONS[speedIndex]} pictures per second`} onChange={(event) => onSpeed(FPS_OPTIONS[Number(event.target.value)])} />
                 <span aria-hidden="true">Fast</span>
               </span>
             </label>
             <label className="option is-check">
-              <input type="checkbox" checked={loop} onChange={(event) => editorStore.getState().setLoop(event.target.checked)} />
+              <input type="checkbox" checked={loop} onChange={(event) => onLoop(event.target.checked)} />
               <span>Loop</span>
             </label>
-            <VideoSize />
+            {videoSize}
           </div>
         )}
       </div>
@@ -73,9 +83,13 @@ function VideoSize() {
   const preview = useEditor((state) => state.safeZonePreview);
   const size = useProjectSize();
   const inside = zoneRect(size, preview ?? safeZoneOf(project ?? size));
+  return <VideoSizeLine width={inside.width} height={inside.height} />;
+}
+
+export function VideoSizeLine({ width, height }: { width: number; height: number }) {
   return (
     <div className="option video-size">
-      <span>Video size: <strong>{inside.width} × {inside.height}</strong></span>
+      <span>Video size: <strong>{width} × {height}</strong></span>
     </div>
   );
 }

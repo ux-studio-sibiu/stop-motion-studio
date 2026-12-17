@@ -12,6 +12,7 @@
 //   cardboard-button($edge)  a button: a piece with paper, a shade under the pointer and picked up (or not), pressed down
 //   cardboard-split($edge)   a button joined to its options arrow: one piece, each half its own paper
 //   cardboard-lift           picked up: lifted, tilted, a longer shadow
+//   cardboard-letter-tile    a cardboard-letters.css letter, cut from the big piece instead of its own tile photo
 
 $edge-slice: 14;      // px of the edge picture used for each corner and edge
 $surface-tile: 400;   // px: the surface tile's size in the picture
@@ -84,6 +85,40 @@ $lighter: linear-gradient(rgb(255 255 255 / 0.3) 0 0);
     z-index: -1;
     border-radius: 1px;
     background: var(--paint);
+    pointer-events: none;
+  }
+}
+
+// A letter cut from the big piece, in place of the font's own tile photo (cardboard-letters.css,
+// .nsc-cardboard-letter): the piece's edge strip round it, at the widths given (ratios of --edge;
+// each side seen from a little above and in front, as the burst's pieces are: the full cut face
+// along the bottom, a sliver along the top, more on the right than the left, the corners joining
+// whichever two sides meet there however thick each is), paper pasted on it over the edge up to the
+// corrugated rim, as the studio's other pieces have. No grain: that's the font's own tiles', not
+// the big piece's. Caller sets --edge (how wide the edges are drawn, which the surface scales with).
+@mixin cardboard-letter-tile($top: 0.25, $right: 0.67, $bottom: 0.97, $left: 0.39) {
+  --edge-top: calc(var(--edge) * #{$top});
+  --edge-right: calc(var(--edge) * #{$right});
+  --edge-bottom: calc(var(--edge) * #{$bottom});
+  --edge-left: calc(var(--edge) * #{$left});
+  --paint-shift: 0px;   // the letter centred on the paper (the font's tiles nudge it up)
+  border-style: solid;
+  border-color: transparent;
+  border-width: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+  border-image: $edges $edge-slice / var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left) / 0 repeat;
+  border-radius: 0;
+  @include cardboard-surface;
+
+  // The paper: over the edge image (a layer above the tile's own border), under the letter. On
+  // ::after, in place of the font's grain (its picture isn't fetched then): a symbol tile draws its
+  // symbol with ::before.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--edge-top) * -#{$paper-reach}) calc(var(--edge-right) * -#{$paper-reach}) calc(var(--edge-bottom) * -#{$paper-reach}) calc(var(--edge-left) * -#{$paper-reach});
+    z-index: -1;
+    background: var(--paint);
+    mix-blend-mode: normal;
     pointer-events: none;
   }
 }
